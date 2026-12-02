@@ -47,6 +47,14 @@
   font-weight: var(--weight-semibold);
 }
 
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
 /* tablet */
 @media (min-width: 768px) {
   .content {

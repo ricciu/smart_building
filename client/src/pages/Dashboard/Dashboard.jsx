@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import RoomDetail from '../../components/RoomDetail/RoomDetail'
 import Header from '../../components/Header/Header'
 import StatCard from '../../components/StatCard/StatCard'
 import RoomCard from '../../components/RoomCard/RoomCard'
-import { rooms } from '../../data/rooms'
+import RoomDetail from '../../components/RoomDetail/RoomDetail'
+import Legend from '../../components/Legend/Legend'
+import { rooms as initialRooms } from '../../data/rooms'
 import cloudSun from '../../assets/icons/cloud-sun.svg'
 import droplet from '../../assets/icons/droplet.svg'
 import thermometer from '../../assets/icons/thermometer.svg'
@@ -11,8 +12,13 @@ import bell from '../../assets/icons/bell.svg'
 import styles from './Dashboard.module.css'
 
 function Dashboard() {
+  const [rooms, setRooms] = useState(initialRooms)
   const [selectedId, setSelectedId] = useState(5)
   const selected = rooms.find((room) => room.id === selectedId)
+
+  function handleSave(updated) {
+    setRooms(rooms.map((room) => (room.id === updated.id ? updated : room)))
+  }
 
   return (
     <div>
@@ -27,8 +33,13 @@ function Dashboard() {
           </section>
 
           <section>
-            <h2 className={styles.sectionTitle}>Pomieszczenia</h2>
-            <p className={styles.sectionSub}>{rooms.length} pomieszczeń</p>
+            <div className={styles.sectionHead}>
+              <div>
+                <h2 className={styles.sectionTitle}>Pomieszczenia</h2>
+                <p className={styles.sectionSub}>{rooms.length} pomieszczeń</p>
+              </div>
+              <Legend />
+            </div>
             <div className={styles.rooms}>
               {rooms.map((room) => (
                 <RoomCard
@@ -42,9 +53,9 @@ function Dashboard() {
           </section>
         </main>
 
-       <aside>
-  <RoomDetail key={selected.id} room={selected} onSave={() => {}} />
-</aside>
+        <aside>
+          <RoomDetail key={selected.id} room={selected} onSave={handleSave} />
+        </aside>
       </div>
     </div>
   )
