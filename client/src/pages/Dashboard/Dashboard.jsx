@@ -2,6 +2,8 @@ import { useState } from 'react'
 import Header from '../../components/Header/Header'
 import StatCard from '../../components/StatCard/StatCard'
 import RoomCard from '../../components/RoomCard/RoomCard'
+import Toggle from '../../components/Toggle/Toggle';
+import Slider from '../../components/Slider/Slider';
 import { rooms } from '../../data/rooms'
 import cloudSun from '../../assets/icons/cloud-sun.svg'
 import droplet from '../../assets/icons/droplet.svg'
@@ -16,6 +18,10 @@ function Dashboard() {
   return (
     <div>
       <Header />
+      <div style={{ padding: 24, maxWidth: 300 }}>
+        <Toggle label="test" checked={true} onChange={() => {}} />
+        <Slider label="Jasność" value={70} onChange={() => {}} />
+        </div>
       <div className={styles.content}>
         <main className={styles.main}>
           <section className={styles.kpi}>
