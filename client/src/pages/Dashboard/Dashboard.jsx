@@ -10,15 +10,18 @@ import droplet from '../../assets/icons/droplet.svg'
 import thermometer from '../../assets/icons/thermometer.svg'
 import bell from '../../assets/icons/bell.svg'
 import styles from './Dashboard.module.css'
-
+import { getStatus } from '../../utils/alerts'
 function Dashboard() {
-  const [rooms, setRooms] = useState(initialRooms)
+  const [rooms, setRooms] = useState(
+    initialRooms.map((room) => ({ ...room, status: getStatus(room) }))
+)
   const [selectedId, setSelectedId] = useState(5)
   const selected = rooms.find((room) => room.id === selectedId)
-
+  const alertCount = rooms.filter((room) => room.status !== 'ok').length
   function handleSave(updated) {
-    setRooms(rooms.map((room) => (room.id === updated.id ? updated : room)))
-  }
+    const withStatus = { ...updated, status: getStatus(updated) }
+    setRooms(rooms.map((room) => (room.id === withStatus.id ? withStatus : room)))
+}
 
   return (
     <div>
@@ -29,7 +32,7 @@ function Dashboard() {
             <StatCard icon={cloudSun} label="Temperatura zewnętrzna" value="8.5°C" />
             <StatCard icon={droplet} label="Wilgotność zewnętrzna" value="72%" />
             <StatCard icon={thermometer} label="Średnia temp. w budynku" value="21.9°C" />
-            <StatCard icon={bell} label="Aktywne alerty" value="4" />
+            <StatCard icon={bell} label="Aktywne alerty" value={alertCount} />
           </section>
 
           <section>
