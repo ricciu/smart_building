@@ -1,0 +1,50 @@
+:root {
+  /* kolory */
+  --color-bg: #f5f5f5;
+  --color-surface: #ffffff;
+  --color-border: #d9d9d9;
+  --color-text: #1e1e1e;
+  --color-text-secondary: #757575;
+  --color-text-muted: #b3b3b3;
+  --color-primary: #2c2c2c;
+  --color-primary-text: #f5f5f5;
+  --color-neutral: #e3e3e3;
+  --color-neutral-border: #767676;
+
+  /* statusy (z komponentu Alert Item) */
+  --color-critical-bg: #fee9e7;
+  --color-critical-border: #900b09;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #522504;
+  --color-success-text: #02542d;
+  --color-selected-bg: #F0F4FF;
+  --color-selected-border: #900B09;
+  --color-alarm: #EC221F;
+  --color-success-bg: #CFF7D3;
+
+
+  /* typografia */
+  --font-family: 'Inter', system-ui, sans-serif;
+  --font-sm: 14px;
+  --font-md: 16px;
+  --font-xl: 24px;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+
+  /* odstępy i zaokrąglenia */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius: 8px;
+
+  --device-border: #2C2C2C;
+  --device-light-bg: #FFF4CC;
+  --device-blinds-bg: #DBEAFE;
+  --device-heating-bg: #FFE4D1;
+  --device-ac-bg: #DCFCE7;
+  --device-window-bg: #DCFCE7;
+
+}

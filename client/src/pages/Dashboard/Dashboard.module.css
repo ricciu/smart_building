@@ -1,0 +1,63 @@
+.content {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  padding: var(--space-4);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.sectionTitle {
+  font-size: var(--font-xl);
+  font-weight: 400;
+}
+
+.sectionSub {
+  font-size: var(--font-sm);
+  color: var(--color-text-secondary);
+}
+
+.side {
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.sideTitle {
+  font-size: var(--font-xl);
+  font-weight: var(--weight-semibold);
+}
+
+/* tablet */
+@media (min-width: 768px) {
+  .content {
+    padding: var(--space-8);
+  }
+}
+
+/* komputer: panel boczny obok listy pokoi */
+@media (min-width: 1100px) {
+  .content {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    align-items: start;
+  }
+}

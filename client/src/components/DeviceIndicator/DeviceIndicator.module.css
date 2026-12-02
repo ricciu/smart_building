@@ -1,0 +1,28 @@
+.indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  opacity: 0.45;
+}
+
+.indicator[data-active='true'] {
+  opacity: 1;
+  border-color: var(--device-border);
+  background: var(--accent-bg);
+}
+
+.indicator[data-type='light']   { --accent-bg: var(--device-light-bg); }
+.indicator[data-type='blinds']  { --accent-bg: var(--device-blinds-bg); }
+.indicator[data-type='heating'] { --accent-bg: var(--device-heating-bg); }
+.indicator[data-type='ac']      { --accent-bg: var(--device-ac-bg); }
+.indicator[data-type='window']  { --accent-bg: var(--device-window-bg); }
+
+.icon {
+  width: 16px;
+  height: 16px;
+}

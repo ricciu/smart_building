@@ -1,0 +1,19 @@
+.button {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button[data-variant='primary'] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.button[data-variant='neutral'] {
+  background: var(--color-neutral);
+  border-color: var(--color-neutral-border);
+  color: var(--color-text);
+}
