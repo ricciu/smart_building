@@ -2,7 +2,7 @@ import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { users } from '../data/users.js'
-
+import { authenticate } from '../middleware/auth.js'
 const router = Router()
 
 router.post('/login', (req, res) => {
@@ -28,5 +28,8 @@ router.post('/login', (req, res) => {
     },
   })
 })
-
+router.get('/me', authenticate, (req, res) => {
+  const { passwordHash, ...safeUser } = req.user
+  res.json(safeUser)
+})
 export default router
