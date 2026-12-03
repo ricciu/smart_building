@@ -2,7 +2,8 @@ import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import authRoutes from './routes/auth.js'
-
+import roomsRoutes from './routes/rooms.js'
+import usersRoutes from './routes/users.js'
 const app = express()
 
 app.use(cors({ origin: 'http://localhost:5173' }))
@@ -13,7 +14,8 @@ app.get('/api/health', (req, res) => {
 })
 
 app.use('/api/auth', authRoutes)
-
+app.use('/api/rooms', roomsRoutes)
+app.use('/api/users', usersRoutes)
 const PORT = process.env.PORT || 3001
 app.listen(PORT, () => {
   console.log(`Serwer działa na http://localhost:${PORT}`)
