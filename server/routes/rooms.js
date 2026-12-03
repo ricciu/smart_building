@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { authenticate } from '../middleware/auth.js'
+import { authenticate, requireRole } from '../middleware/auth.js'
 import { rooms as initialRooms } from '../data/rooms.js'
 import { getStatus } from '../utils/alerts.js'
 
@@ -7,7 +7,6 @@ const router = Router()
 const ALL_DEVICES = ['light', 'blinds', 'heating', 'ac', 'window']
 const rooms = initialRooms.map((room) => ({ ...room, status: getStatus(room) }))
 
-// null = brak dostępu do pomieszczenia, lista = urządzenia, którymi wolno sterować
 function allowedDevices(user, roomId) {
   if (user.rooms === 'all') return ALL_DEVICES
   const entry = user.rooms.find((r) => r.roomId === roomId)
@@ -57,5 +56,16 @@ router.patch('/:id', (req, res) => {
 
   res.json({ ...room, canControl: allowed })
 })
+router.patch('/:id/name', requireRole('admin'), (req, res) => {
+  const room = rooms.find((r) => r.id === Number(req.params.id))
+  if (!room) return res.status(404).json({ message: 'Nie ma takiego pomieszczenia' })
 
+  const name = String(req.body.name || '').trim()
+  if (name.length < 1 || name.length > 30) {
+    return res.status(400).json({ message: 'Nazwa musi mieć od 1 do 30 znaków' })
+  }
+
+  room.name = name
+  res.json({ ...room, canControl: ALL_DEVICES })
+})
 export default router
