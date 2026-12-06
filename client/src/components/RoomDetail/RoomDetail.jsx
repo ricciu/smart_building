@@ -11,7 +11,7 @@ function getInitial(room) {
     setpoint: Number(room.setpoint),
     lightOn: room.devices.light,
     brightness: 70,
-    blinds: 40,
+    blinds: room.devices.blinds ? 40 : 0,
     heatingOn: room.devices.heating,
     power: 60,
     acOn: room.devices.ac,
@@ -21,20 +21,32 @@ function getInitial(room) {
 
 function RoomDetail({ room, onSave }) {
   const [form, setForm] = useState(getInitial(room))
+  const [message, setMessage] = useState(null)
   const update = (field, value) => setForm({ ...form, [field]: value })
 
-  function handleSave() {
-    onSave({
-      ...room,
-      setpoint: String(form.setpoint),
-      devices: {
-        light: form.lightOn,
-        blinds: form.blinds > 0,
-        heating: form.heatingOn,
-        ac: form.acOn,
-        window: form.windowOpen > 0,
-      },
-    })
+  const allowed = room.canControl || []
+  const can = (device) => allowed.includes(device)
+  const viewOnly = allowed.length === 0
+  const lock = (device) =>
+    !can(device) && <span className={styles.lock}>Brak uprawnień</span>
+
+  async function handleSave() {
+    setMessage(null)
+    try {
+      await onSave({
+        setpoint: form.setpoint,
+        devices: {
+          light: form.lightOn,
+          blinds: form.blinds > 0,
+          heating: form.heatingOn,
+          ac: form.acOn,
+          window: form.windowOpen > 0,
+        },
+      })
+      setMessage({ type: 'ok', text: 'Zapisano' })
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message })
+    }
   }
 
   return (
@@ -50,6 +62,10 @@ function RoomDetail({ room, onSave }) {
           {STATUS_LABEL[room.status]}
         </span>
       </header>
+
+      {viewOnly && (
+        <p className={styles.note}>Masz tylko podgląd tego pomieszczenia.</p>
+      )}
 
       <div className={styles.readings}>
         <div className={styles.reading}>
@@ -68,12 +84,13 @@ function RoomDetail({ room, onSave }) {
         <div>
           <p className={styles.rowTitle}>Temperatura zadana</p>
           <p className={styles.label}>Zakres 16–28°C</p>
+          {lock('heating')}
         </div>
         <div className={styles.stepper}>
           <button
             className={styles.stepBtn}
             aria-label="Zmniejsz temperaturę"
-            disabled={form.setpoint <= 16}
+            disabled={!can('heating') || form.setpoint <= 16}
             onClick={() => update('setpoint', form.setpoint - 1)}
           >
             −
@@ -82,7 +99,7 @@ function RoomDetail({ room, onSave }) {
           <button
             className={styles.stepBtn}
             aria-label="Zwiększ temperaturę"
-            disabled={form.setpoint >= 28}
+            disabled={!can('heating') || form.setpoint >= 28}
             onClick={() => update('setpoint', form.setpoint + 1)}
           >
             +
@@ -95,13 +112,29 @@ function RoomDetail({ room, onSave }) {
       <div className={styles.group}>
         <div className={styles.row}>
           <p className={styles.rowTitle}>Oświetlenie</p>
-          <Toggle label="Oświetlenie" checked={form.lightOn} onChange={(v) => update('lightOn', v)} />
+          {lock('light') || (
+            <Toggle label="Oświetlenie" checked={form.lightOn} onChange={(v) => update('lightOn', v)} />
+          )}
         </div>
-        <Slider label="Jasność" value={form.brightness} onChange={(v) => update('brightness', v)} />
+        <Slider
+          label="Jasność"
+          value={form.brightness}
+          disabled={!can('light')}
+          onChange={(v) => update('brightness', v)}
+        />
       </div>
 
       <div className={styles.group}>
-        <Slider label="Rolety odsłonięte" value={form.blinds} onChange={(v) => update('blinds', v)} />
+        <div className={styles.row}>
+          <p className={styles.rowTitle}>Rolety</p>
+          {lock('blinds')}
+        </div>
+        <Slider
+          label="Rolety odsłonięte"
+          value={form.blinds}
+          disabled={!can('blinds')}
+          onChange={(v) => update('blinds', v)}
+        />
       </div>
 
       <hr className={styles.divider} />
@@ -109,27 +142,53 @@ function RoomDetail({ room, onSave }) {
       <div className={styles.group}>
         <div className={styles.row}>
           <p className={styles.rowTitle}>Grzejnik</p>
-          <Toggle label="Grzejnik" checked={form.heatingOn} onChange={(v) => update('heatingOn', v)} />
+          {lock('heating') || (
+            <Toggle label="Grzejnik" checked={form.heatingOn} onChange={(v) => update('heatingOn', v)} />
+          )}
         </div>
-        <Slider label="Moc grzejnika" value={form.power} onChange={(v) => update('power', v)} />
+        <Slider
+          label="Moc grzejnika"
+          value={form.power}
+          disabled={!can('heating')}
+          onChange={(v) => update('power', v)}
+        />
       </div>
 
       <div className={styles.row}>
         <p className={styles.rowTitle}>Klimatyzacja</p>
-        <Toggle label="Klimatyzacja" checked={form.acOn} onChange={(v) => update('acOn', v)} />
+        {lock('ac') || (
+          <Toggle label="Klimatyzacja" checked={form.acOn} onChange={(v) => update('acOn', v)} />
+        )}
       </div>
 
       <div className={styles.group}>
-        <Slider label="Otwarcie okna" value={form.windowOpen} onChange={(v) => update('windowOpen', v)} />
+        <div className={styles.row}>
+          <p className={styles.rowTitle}>Okno</p>
+          {lock('window')}
+        </div>
+        <Slider
+          label="Otwarcie okna"
+          value={form.windowOpen}
+          disabled={!can('window')}
+          onChange={(v) => update('windowOpen', v)}
+        />
       </div>
 
       <hr className={styles.divider} />
 
+      {message && (
+        <p className={styles.message} data-type={message.type} role="status">
+          {message.text}
+        </p>
+      )}
+
       <div className={styles.actions}>
-        <Button variant="neutral" onClick={() => setForm(getInitial(room))}>
+        <Button variant="neutral" disabled={viewOnly} onClick={() => setForm(getInitial(room))}>
           Anuluj
         </Button>
-        <Button onClick={handleSave}>Zapisz</Button>
+        <Button disabled={viewOnly} onClick={handleSave}>
+          Zapisz
+        </Button>
       </div>
     </section>
   )

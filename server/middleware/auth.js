@@ -1,7 +1,5 @@
 import jwt from 'jsonwebtoken'
 import { users } from '../data/users.js'
-
-// sprawdza token i dopisuje zalogowanego użytkownika do zapytania (req.user)
 export function authenticate(req, res, next) {
   const header = req.headers.authorization || ''
   const token = header.startsWith('Bearer ') ? header.slice(7) : null
@@ -11,7 +9,7 @@ export function authenticate(req, res, next) {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET)
     const user = users.find((u) => u.id === payload.id)
-    if (!user) return res.status(401).json({ message: 'Nieznany użytkownik' })
+    if (!user || user.blocked) return res.status(401).json({ message: 'Nieznany użytkownik' })    
     req.user = user
     next()
   } catch {
@@ -19,6 +17,5 @@ export function authenticate(req, res, next) {
   }
 }
 
-// przepuszcza tylko użytkowników z daną rolą
 export const requireRole = (role) => (req, res, next) =>
   req.user.role === role ? next() : res.status(403).json({ message: 'Brak uprawnień' })

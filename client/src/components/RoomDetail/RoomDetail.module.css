@@ -63,6 +63,23 @@
   font-weight: var(--weight-semibold);
 }
 
+.note,
+.lock {
+  font-size: var(--font-sm);
+  color: var(--color-text-secondary);
+}
+
+.message {
+  font-size: var(--font-sm);
+  text-align: right;
+}
+.message[data-type='ok'] {
+  color: var(--color-success-text);
+}
+.message[data-type='error'] {
+  color: var(--color-critical-border);
+}
+
 .divider {
   width: 100%;
   margin: 0;
