@@ -1,8 +1,13 @@
 import Button from '../Button/Button'
 import building from '../../assets/icons/building.svg'
 import styles from './Header.module.css'
+import { useAuth } from '../../auth/useAuth'
+import { NavLink } from 'react-router-dom'
+function Header({ onRefresh }) {
+  const { user, logout } = useAuth()
+  const linkClass = ({ isActive }) =>
+    isActive ? `${styles.link} ${styles.active}` : styles.link
 
-function Header() {
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
@@ -14,9 +19,22 @@ function Header() {
           <p className={styles.subtitle}>Student 123 Building · 10 pomieszczeń</p>
         </div>
       </div>
+
+      {user.role === 'admin' && (
+        <nav className={styles.nav}>
+          <NavLink to="/" end className={linkClass}>Panel</NavLink>
+          <NavLink to="/household" className={linkClass}>Domownicy</NavLink>
+          <NavLink to="/settings" className={linkClass}>Ustawienia</NavLink>
+        </nav>
+      )}
+
       <div className={styles.actions}>
-        <Button>Odśwież dane</Button>
-        <Button variant="neutral">Reset</Button>
+        <span className={styles.who}>
+          {user.displayName} · {user.role === 'admin' ? 'Administrator' : 'Użytkownik'}
+        </span>
+        {onRefresh && <Button onClick={onRefresh}>Odśwież dane</Button>}
+        {user.role === 'admin' && onRefresh && <Button variant="neutral">Reset</Button>}
+        <Button variant="neutral" onClick={logout}>Wyloguj</Button>
       </div>
     </header>
   )

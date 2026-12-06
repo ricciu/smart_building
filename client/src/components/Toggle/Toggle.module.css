@@ -47,3 +47,11 @@
   outline: 2px solid var(--color-selected-border);
   outline-offset: 2px;
 }
+
+.toggle input:disabled {
+  cursor: not-allowed;
+}
+
+.toggle input:disabled + .track {
+  opacity: 0.5;
+}

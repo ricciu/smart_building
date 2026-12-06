@@ -6,11 +6,14 @@ import { authenticate } from '../middleware/auth.js'
 const router = Router()
 
 router.post('/login', (req, res) => {
-  const { login, password } = req.body
+  const { login, password } = req.body ?? {}
   const user = users.find((u) => u.login === login)
 
-  if (!user || !bcrypt.compareSync(password || '', user.passwordHash)) {
+  if (!user || !bcrypt.compareSync(String(password || ''), user.passwordHash)) {
     return res.status(401).json({ message: 'Nieprawidłowy login lub hasło' })
+  }
+  if (user.blocked) {
+    return res.status(403).json({ message: 'To konto zostało zablokowane' })
   }
 
   const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, {
@@ -21,7 +24,7 @@ router.post('/login', (req, res) => {
     token,
     user: {
       id: user.id,
-    login: user.login,
+      login: user.login,
       displayName: user.displayName,
       role: user.role,
       rooms: user.rooms,
