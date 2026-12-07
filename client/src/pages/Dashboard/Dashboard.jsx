@@ -12,40 +12,50 @@ import thermometer from '../../assets/icons/thermometer.svg'
 import bell from '../../assets/icons/bell.svg'
 import styles from './Dashboard.module.css'
 
+const REFRESH_MS = 10000
+
 function Dashboard() {
   const { user } = useAuth()
   const [rooms, setRooms] = useState([])
+  const [outside, setOutside] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const applyRooms = useCallback((data) => {
-    setError('')
-    setRooms(data)
-    setSelectedId((current) =>
-      data.some((room) => room.id === current) ? current : data[0]?.id ?? null
-    )
+  const loadAll = useCallback(async () => {
+    try {
+      const [data, outsideData] = await Promise.all([api.getRooms(), api.getOutside()])
+      setError('')
+      setRooms(data)
+      setOutside(outsideData)
+      setSelectedId((current) =>
+        data.some((room) => room.id === current) ? current : data[0]?.id ?? null
+      )
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
-  // przycisk „Odśwież dane”
-  const loadRooms = useCallback(
-    () =>
-      api
-        .getRooms()
-        .then(applyRooms)
-        .catch((err) => setError(err.message))
-        .finally(() => setLoading(false)),
-    [applyRooms]
-  )
-
-  // pierwsze pobranie po wejściu na stronę
+  // pierwsze pobranie + automatyczne odświeżanie
   useEffect(() => {
-    api
-      .getRooms()
-      .then(applyRooms)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false))
-  }, [applyRooms])
+    loadAll()
+    const timer = setInterval(() => {
+      if (!document.hidden) loadAll()
+    }, REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [loadAll])
+
+  async function handleReset() {
+    if (!window.confirm('Czy na pewno? Stan budynku wróci do początkowego.')) return
+    try {
+      await api.resetRooms()
+      await loadAll()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
 
   const selected = rooms.find((room) => room.id === selectedId)
   const alertCount = rooms.filter((room) => room.status !== 'ok').length
@@ -60,12 +70,20 @@ function Dashboard() {
 
   return (
     <div>
-      <Header onRefresh={loadRooms} />
+      <Header onRefresh={loadAll} onReset={user.role === 'admin' ? handleReset : undefined} />
       <div className={styles.content}>
         <main className={styles.main}>
           <section className={styles.kpi}>
-            <StatCard icon={cloudSun} label="Temperatura zewnętrzna" value="8.5°C" />
-            <StatCard icon={droplet} label="Wilgotność zewnętrzna" value="72%" />
+            <StatCard
+              icon={cloudSun}
+              label="Temperatura zewnętrzna"
+              value={outside ? `${outside.temperature}°C` : '–'}
+            />
+            <StatCard
+              icon={droplet}
+              label="Wilgotność zewnętrzna"
+              value={outside ? `${outside.humidity}%` : '–'}
+            />
             <StatCard icon={thermometer} label="Średnia temp. w budynku" value={`${avgTemp}°C`} />
             <StatCard icon={bell} label="Aktywne alerty" value={alertCount} />
           </section>

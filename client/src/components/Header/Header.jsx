@@ -3,7 +3,7 @@ import building from '../../assets/icons/building.svg'
 import styles from './Header.module.css'
 import { useAuth } from '../../auth/useAuth'
 import { NavLink } from 'react-router-dom'
-function Header({ onRefresh }) {
+function Header({ onRefresh, onReset }) {
   const { user, logout } = useAuth()
   const linkClass = ({ isActive }) =>
     isActive ? `${styles.link} ${styles.active}` : styles.link
@@ -33,7 +33,7 @@ function Header({ onRefresh }) {
           {user.displayName} · {user.role === 'admin' ? 'Administrator' : 'Użytkownik'}
         </span>
         {onRefresh && <Button onClick={onRefresh}>Odśwież dane</Button>}
-        {user.role === 'admin' && onRefresh && <Button variant="neutral">Reset</Button>}
+        {onReset && <Button variant="neutral" onClick={onReset}>Reset</Button>}
         <Button variant="neutral" onClick={logout}>Wyloguj</Button>
       </div>
     </header>
