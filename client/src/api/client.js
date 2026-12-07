@@ -32,4 +32,7 @@ renameRoom: (id, name) =>
   createUser: (data) => request('/users', { method: 'POST', body: JSON.stringify(data) }),
   updateUser: (id, data) =>
     request(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+    resetRooms: () => request('/rooms/reset', { method: 'POST' }),
+      getOutside: () => request('/rooms/outside'),
+  resetRooms: () => request('/rooms/reset', { method: 'POST' }),
 }
