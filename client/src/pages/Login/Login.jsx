@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import Button from '../../components/Button/Button'
+import ThemeToggle from '../../components/ThemeToggle/ThemeToggle'
 import building from '../../assets/icons/building.svg'
 import styles from './Login.module.css'
 
@@ -29,6 +30,9 @@ function Login() {
 
   return (
     <div className={styles.page}>
+      <div className={styles.themeSlot}>
+        <ThemeToggle />
+      </div>
       <div className={styles.card}>
         <div className={styles.brand}>
           <div className={styles.logo}>

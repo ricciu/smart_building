@@ -21,7 +21,7 @@
   --color-selected-border: #900B09;
   --color-alarm: #EC221F;
   --color-success-bg: #CFF7D3;
-
+  --color-on-alarm: #ffffff;
 
   /* typografia */
   --font-family: 'Inter', system-ui, sans-serif;
@@ -47,4 +47,56 @@
   --device-ac-bg: #DBEAFE;
   --device-window-bg: #DCFCE7;
 
+}
+
+:root {
+  color-scheme: light;
+
+  /* ikony neutralne (szare/czarne) i ikony kolorowe urządzeń */
+  --icon-filter: none;
+  --icon-accent-filter: none;
+
+  /* przełącznik motywu */
+  --theme-toggle-icon: #b45309;
+  --theme-toggle-glow: rgba(245, 158, 11, 0.35);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #15171a;
+  --color-surface: #1e2125;
+  --color-border: #343a40;
+  --color-text: #e8eaed;
+  --color-text-secondary: #a0a6ad;
+  --color-text-muted: #848b94;
+  --color-primary: #e8eaed;
+  --color-primary-text: #15171a;
+  --color-neutral: #2b2f35;
+  --color-neutral-border: #4a515a;
+
+  --color-critical-bg: #40191a;
+  --color-critical-border: #ff9b95;
+  --color-warning-bg: #3a2e12;
+  --color-warning-border: #ffd48a;
+  --color-success-text: #7ee2a8;
+  --color-success-bg: #10361f;
+  --color-selected-bg: #1d2a44;
+  --color-selected-border: #5b9bff;
+  --color-alarm: #ff5a4f;
+  --color-on-alarm: #1a0605;
+
+  --device-border: #e8eaed;
+  --device-light-bg: #4a3f16;
+  --device-blinds-bg: #163a26;
+  --device-heating-bg: #4a2f1c;
+  --device-ac-bg: #1b3350;
+  --device-window-bg: #163a26;
+
+  /* szare ikony odwracamy, kolorowe tylko rozjaśniamy (invert zmieniał niebieski w żółty, zielony w różowy) */
+  --icon-filter: invert(1);
+  --icon-accent-filter: brightness(1.7);
+
+  --theme-toggle-icon: #c7d2fe;
+  --theme-toggle-glow: rgba(165, 180, 252, 0.35);
 }

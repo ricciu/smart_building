@@ -15,3 +15,40 @@ body {
 h1, h2, h3, p {
   margin: 0;
 }
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+}
+
+/* Płynna zmiana kolorów, gdy przeglądarka nie obsługuje View Transitions
+   (klasę dodaje ThemeContext na ułamek sekundy). */
+.theme-fade,
+.theme-fade *,
+.theme-fade *::before,
+.theme-fade *::after {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease,
+    fill 0.35s ease,
+    stroke 0.35s ease !important;
+}
+
+/* Zmiana motywu: nowy widok odsłania się kołem od przycisku
+   (samą animację clip-path odpala ThemeContext). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}

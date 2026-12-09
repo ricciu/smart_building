@@ -25,6 +25,10 @@
   border-radius: var(--radius);
 }
 
+.logo img {
+  filter: var(--icon-filter);
+}
+
 .title {
   font-size: var(--font-xl);
   font-weight: var(--weight-semibold);
@@ -49,6 +53,13 @@
 .nav {
   display: flex;
   gap: var(--space-1);
+  margin-inline: auto;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .link {
@@ -67,5 +78,61 @@
 @media (min-width: 768px) {
   .header {
     padding: var(--space-4) var(--space-8);
+  }
+}
+
+.burger {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .header {
+    flex-wrap: wrap;
+  }
+
+  /* logo może się zwęzić, żeby przełącznik motywu i burger zostały w pierwszym wierszu */
+  .brand {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tools {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .burger {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+
+  .burger span {
+    width: 20px;
+    height: 2px;
+    background: var(--color-text);
+  }
+
+  .nav,
+  .actions {
+    display: none;
+    order: 2;
+    width: 100%;
+  }
+
+  .header[data-open='true'] .nav {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .header[data-open='true'] .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 }
