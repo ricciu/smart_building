@@ -22,6 +22,7 @@
   --color-alarm: #EC221F;
   --color-success-bg: #CFF7D3;
   --color-on-alarm: #ffffff;
+  --color-overlay: rgba(0, 0, 0, 0.5); /* tło okna alarmu */
 
   /* typografia */
   --font-family: 'Inter', system-ui, sans-serif;
@@ -85,6 +86,7 @@
   --color-selected-border: #5b9bff;
   --color-alarm: #ff5a4f;
   --color-on-alarm: #1a0605;
+  --color-overlay: rgba(0, 0, 0, 0.65);
 
   --device-border: #e8eaed;
   --device-light-bg: #4a3f16;

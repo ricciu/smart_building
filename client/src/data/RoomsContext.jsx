@@ -1,0 +1,183 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { api } from '../api/client'
+import { useAuth } from '../auth/useAuth'
+import { useToast } from '../components/Toast/useToast'
+import AlarmDialog from '../components/AlarmDialog/AlarmDialog'
+import { getStatus, getAlertReasons } from '../utils/alerts'
+import { RoomsContext } from './useRooms'
+
+const REFRESH_MS = 10000
+
+// Porównuje aktualne pokoje ze stanem alertów z poprzedniego odświeżenia.
+// `previous`: Map roomId -> Set kodów powodów, które były aktywne.
+// Nowy alert = pokój, który wcześniej był "ok" (albo go nie było), albo nowy powód
+// w pokoju, który już był w alercie. Oba przypadki sprowadzają się do tego samego:
+// powód, którego kodu nie było wcześniej w zbiorze tego pokoju.
+function detectNewAlerts(rooms, previous) {
+  const current = new Map()
+  const fresh = []
+  for (const room of rooms) {
+    if (getStatus(room) === 'ok') {
+      current.set(room.id, new Set())
+      continue
+    }
+    const reasons = getAlertReasons(room)
+    const known = previous.get(room.id)
+    current.set(room.id, new Set(reasons.map((reason) => reason.code)))
+    for (const reason of reasons) {
+      if (!known || !known.has(reason.code)) fresh.push({ room, reason })
+    }
+  }
+  return { current, fresh }
+}
+
+// Jedyne miejsce w aplikacji, które odpytuje API o pokoje. Strony czytają dane z useRooms().
+// Musi leżeć w AuthProvider (zna użytkownika), w Routerze (przycisk "Pokaż pomieszczenie"
+// przechodzi na "/") i w ToastProvider (toasty o błędach i nowych alertach).
+export function RoomsProvider({ children }) {
+  const { user } = useAuth()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const userId = user?.id ?? null
+
+  const [rooms, setRooms] = useState([])
+  const [outside, setOutside] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [alarms, setAlarms] = useState([]) // kolejka alarmów czekających na okno
+
+  // Wybrany pokój trzymamy tu, a nie w Dashboardzie. To najprostszy sposób, żeby okno
+  // alarmu (renderowane poza stronami) mogło zaznaczyć pokój przed przejściem na "/":
+  // wystarczy setSelectedRoomId + navigate('/'). Z navigate(state) trzeba by dodatkowo
+  // reagować efektem na zmianę lokalizacji, gdy użytkownik już jest na "/".
+  const [selectedRoomId, setSelectedRoomId] = useState(null)
+
+  // Refy zamiast stanu: ich zmiana nie powoduje przerysowań.
+  const latestRequest = useRef(0) // numer ostatniego zapytania; starsze odpowiedzi są odrzucane
+  const knownAlerts = useRef(null) // Map z detectNewAlerts; null = brak stanu odniesienia
+  const reportedError = useRef('') // żeby ten sam błąd nie wyskakiwał co 10 s
+  const alarmSeq = useRef(0)
+
+  const load = useCallback(() => {
+    const ticket = ++latestRequest.current
+    return Promise.all([api.getRooms(), api.getOutside()])
+      .then(([roomsData, outsideData]) => {
+        // wylogowanie, zapis pokoju albo nowsze odświeżenie unieważniło to zapytanie
+        if (ticket !== latestRequest.current) return
+
+        const previous = knownAlerts.current
+        const { current, fresh } = detectNewAlerts(roomsData, previous ?? new Map())
+        knownAlerts.current = current
+        // Pierwsze pobranie po zalogowaniu to tylko stan odniesienia: istniejące
+        // alerty nie wywołują monitu.
+        if (previous) {
+          const newAlarms = []
+          for (const { room, reason } of fresh) {
+            if (reason.level === 'alarm') {
+              newAlarms.push({
+                id: alarmSeq.current++,
+                roomId: room.id,
+                roomName: room.name,
+                text: reason.text,
+              })
+            } else {
+              // toast ma tylko info/success/error; ostrzeżenie dostaje czerwony
+              toast.error(`Nowy alert: ${room.name}. ${reason.text}`)
+            }
+          }
+          if (newAlarms.length > 0) setAlarms((queue) => [...queue, ...newAlarms])
+        }
+
+        reportedError.current = ''
+        setRooms(roomsData)
+        setOutside(outsideData)
+        setError('')
+        setLoading(false)
+      })
+      .catch((err) => {
+        if (ticket !== latestRequest.current) return
+        setError(err.message)
+        setLoading(false)
+        if (reportedError.current !== err.message) {
+          reportedError.current = err.message
+          toast.error(`Nie udało się pobrać danych: ${err.message}`)
+        }
+      })
+  }, [toast])
+
+  // Wylogowanie: unieważnia zapytania w locie i czyści dane, więc nic nie wycieka do
+  // kolejnego konta, a następne pierwsze pobranie znów jest stanem odniesienia dla alertów.
+  const reset = useCallback(() => {
+    latestRequest.current++
+    knownAlerts.current = null
+    reportedError.current = ''
+    setRooms([])
+    setOutside(null)
+    setLoading(true)
+    setError('')
+    setSelectedRoomId(null)
+    setAlarms([])
+  }, [])
+
+  // Odpytywanie działa tylko dla zalogowanego użytkownika (na ekranie logowania userId
+  // jest null). Cleanup zatrzymuje interwał i woła reset.
+  useEffect(() => {
+    if (!userId) return
+    load()
+    const timer = setInterval(() => {
+      if (!document.hidden) load()
+    }, REFRESH_MS)
+    return () => {
+      clearInterval(timer)
+      reset()
+    }
+  }, [userId, load, reset])
+
+  // Błąd leci dalej do wywołującego (RoomDetail pokazuje go w toaście).
+  const saveRoom = useCallback(async (id, changes) => {
+    const updated = await api.updateRoom(id, changes)
+    // odpowiedź odświeżenia wysłanego przed zapisem miałaby jeszcze stary pokój
+    latestRequest.current++
+    setRooms((prev) => prev.map((room) => (room.id === updated.id ? updated : room)))
+    return updated
+  }, [])
+
+  const alarm = alarms[0]
+  const closeAlarm = useCallback(() => setAlarms((queue) => queue.slice(1)), [])
+  const showAlarmRoom = useCallback(() => {
+    setSelectedRoomId(alarms[0].roomId)
+    setAlarms((queue) => queue.slice(1))
+    navigate('/')
+  }, [alarms, navigate])
+
+  const value = useMemo(
+    () => ({
+      rooms,
+      outside,
+      loading,
+      error,
+      reload: load,
+      saveRoom,
+      selectedRoomId,
+      selectRoom: setSelectedRoomId,
+    }),
+    [rooms, outside, loading, error, load, saveRoom, selectedRoomId]
+  )
+
+  return (
+    <RoomsContext.Provider value={value}>
+      {children}
+      {alarm && (
+        <AlarmDialog
+          key={alarm.id}
+          roomName={alarm.roomName}
+          reason={alarm.text}
+          pending={alarms.length - 1}
+          onShow={showAlarmRoom}
+          onClose={closeAlarm}
+        />
+      )}
+    </RoomsContext.Provider>
+  )
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Button from '../Button/Button'
+import { useToast } from '../Toast/useToast'
 import { DEVICE_LABELS, DEVICE_KEYS } from './deviceLabels'
 import styles from './UserForm.module.css'
 
@@ -20,7 +21,7 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel }) {
     }
     return map
   })
-  const [message, setMessage] = useState(null)
+  const toast = useToast()
   const [busy, setBusy] = useState(false)
 
   const setField = (field, value) => setForm({ ...form, [field]: value })
@@ -36,14 +37,13 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel }) {
   }
 
   async function run(payload, okText) {
-    setMessage(null)
     setBusy(true)
     try {
       await onSave(payload)
-      setMessage({ type: 'ok', text: okText })
+      toast.success(okText)
       setForm((f) => ({ ...f, password: '' }))
     } catch (err) {
-      setMessage({ type: 'error', text: err.message })
+      toast.error(err.message)
     } finally {
       setBusy(false)
     }
@@ -67,7 +67,7 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel }) {
     } else if (form.password) {
       payload.password = form.password
     }
-    run(payload, 'Zapisano')
+    run(payload, isNew ? `Dodano konto: ${payload.displayName}` : `Zapisano konto: ${payload.displayName}`)
   }
 
   return (
@@ -156,12 +156,6 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel }) {
             )
           })}
         </fieldset>
-      )}
-
-      {message && (
-        <p className={styles.message} data-type={message.type} role="status">
-          {message.text}
-        </p>
       )}
 
       <div className={styles.actions}>

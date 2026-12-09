@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import Header from '../../components/Header/Header'
 import Button from '../../components/Button/Button'
 import UserForm from '../../components/UserForm/UserForm'
+import { useToast } from '../../components/Toast/useToast'
 import { DEVICE_LABELS } from '../../components/UserForm/deviceLabels'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
+import { useRooms } from '../../data/useRooms'
 import styles from './Household.module.css'
 
 function describeAccess(user, roomNames) {
@@ -22,19 +24,21 @@ function describeAccess(user, roomNames) {
 
 function Household() {
   const { user: me } = useAuth()
+  const { rooms } = useRooms()
+  const toast = useToast()
   const [users, setUsers] = useState([])
-  const [rooms, setRooms] = useState([])
   const [editing, setEditing] = useState(null) // null = zamknięty, { user } = edycja, { user: null } = nowe konto
   const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([api.getUsers(), api.getRooms()])
-      .then(([u, r]) => {
-        setUsers(u)
-        setRooms(r)
+    api
+      .getUsers()
+      .then(setUsers)
+      .catch((err) => {
+        setError(err.message)
+        toast.error(`Nie udało się pobrać danych: ${err.message}`)
       })
-      .catch((err) => setError(err.message))
-  }, [])
+  }, [toast])
 
   const roomNames = Object.fromEntries(rooms.map((room) => [room.id, room.name]))
 
