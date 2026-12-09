@@ -2,9 +2,15 @@ import { useState } from 'react'
 import Button from '../Button/Button'
 import Toggle from '../Toggle/Toggle'
 import Slider from '../Slider/Slider'
+import { useToast } from '../Toast/useToast'
 import styles from './RoomDetail.module.css'
 
 const STATUS_LABEL = { ok: 'Brak alertów', warning: 'Uwaga', alarm: 'Alarm' }
+
+// Jeden wspólny klucz: kolejne toasty z tego formularza podmieniają się nawzajem, więc
+// przeciąganie suwaka nie zasypuje ekranu, a zielony toast po zapisie zastępuje
+// szare "kliknij Zapisz" (które po zapisie byłoby już nieprawdziwe).
+const TOAST_KEY = 'room-form'
 
 function getInitial(room) {
   return {
@@ -21,8 +27,13 @@ function getInitial(room) {
 
 function RoomDetail({ room, onSave }) {
   const [form, setForm] = useState(getInitial(room))
-  const [message, setMessage] = useState(null)
-  const update = (field, value) => setForm({ ...form, [field]: value })
+  const toast = useToast()
+
+  // zmiana pola formularza + szary toast "Zmieniono: <co> - <nowa wartość> (kliknij Zapisz)"
+  function update(field, value, label, valueText) {
+    setForm({ ...form, [field]: value })
+    toast.info(`Zmieniono: ${label} - ${valueText} (kliknij Zapisz)`, { key: TOAST_KEY })
+  }
 
   const allowed = room.canControl || []
   const can = (device) => allowed.includes(device)
@@ -31,7 +42,6 @@ function RoomDetail({ room, onSave }) {
     !can(device) && <span className={styles.lock}>Brak uprawnień</span>
 
   async function handleSave() {
-    setMessage(null)
     try {
       await onSave({
         setpoint: form.setpoint,
@@ -43,9 +53,9 @@ function RoomDetail({ room, onSave }) {
           window: form.windowOpen > 0,
         },
       })
-      setMessage({ type: 'ok', text: 'Zapisano' })
+      toast.success(`Zapisano zmiany w: ${room.name}`, { key: TOAST_KEY })
     } catch (err) {
-      setMessage({ type: 'error', text: err.message })
+      toast.error(err.message, { key: TOAST_KEY })
     }
   }
 
@@ -91,7 +101,7 @@ function RoomDetail({ room, onSave }) {
             className={styles.stepBtn}
             aria-label="Zmniejsz temperaturę"
             disabled={!can('heating') || form.setpoint <= 16}
-            onClick={() => update('setpoint', form.setpoint - 1)}
+            onClick={() => update('setpoint', form.setpoint - 1, 'Temperatura zadana', `${form.setpoint - 1}°C`)}
           >
             −
           </button>
@@ -100,7 +110,7 @@ function RoomDetail({ room, onSave }) {
             className={styles.stepBtn}
             aria-label="Zwiększ temperaturę"
             disabled={!can('heating') || form.setpoint >= 28}
-            onClick={() => update('setpoint', form.setpoint + 1)}
+            onClick={() => update('setpoint', form.setpoint + 1, 'Temperatura zadana', `${form.setpoint + 1}°C`)}
           >
             +
           </button>
@@ -113,14 +123,18 @@ function RoomDetail({ room, onSave }) {
         <div className={styles.row}>
           <p className={styles.rowTitle}>Oświetlenie</p>
           {lock('light') || (
-            <Toggle label="Oświetlenie" checked={form.lightOn} onChange={(v) => update('lightOn', v)} />
+            <Toggle
+              label="Oświetlenie"
+              checked={form.lightOn}
+              onChange={(v) => update('lightOn', v, 'Oświetlenie', v ? 'włączone' : 'wyłączone')}
+            />
           )}
         </div>
         <Slider
           label="Jasność"
           value={form.brightness}
           disabled={!can('light')}
-          onChange={(v) => update('brightness', v)}
+          onChange={(v) => update('brightness', v, 'Jasność', `${v}%`)}
         />
       </div>
 
@@ -133,7 +147,7 @@ function RoomDetail({ room, onSave }) {
           label="Rolety odsłonięte"
           value={form.blinds}
           disabled={!can('blinds')}
-          onChange={(v) => update('blinds', v)}
+          onChange={(v) => update('blinds', v, 'Rolety odsłonięte', `${v}%`)}
         />
       </div>
 
@@ -143,21 +157,29 @@ function RoomDetail({ room, onSave }) {
         <div className={styles.row}>
           <p className={styles.rowTitle}>Grzejnik</p>
           {lock('heating') || (
-            <Toggle label="Grzejnik" checked={form.heatingOn} onChange={(v) => update('heatingOn', v)} />
+            <Toggle
+              label="Grzejnik"
+              checked={form.heatingOn}
+              onChange={(v) => update('heatingOn', v, 'Grzejnik', v ? 'włączony' : 'wyłączony')}
+            />
           )}
         </div>
         <Slider
           label="Moc grzejnika"
           value={form.power}
           disabled={!can('heating')}
-          onChange={(v) => update('power', v)}
+          onChange={(v) => update('power', v, 'Moc grzejnika', `${v}%`)}
         />
       </div>
 
       <div className={styles.row}>
         <p className={styles.rowTitle}>Klimatyzacja</p>
         {lock('ac') || (
-          <Toggle label="Klimatyzacja" checked={form.acOn} onChange={(v) => update('acOn', v)} />
+          <Toggle
+            label="Klimatyzacja"
+            checked={form.acOn}
+            onChange={(v) => update('acOn', v, 'Klimatyzacja', v ? 'włączona' : 'wyłączona')}
+          />
         )}
       </div>
 
@@ -170,17 +192,11 @@ function RoomDetail({ room, onSave }) {
           label="Otwarcie okna"
           value={form.windowOpen}
           disabled={!can('window')}
-          onChange={(v) => update('windowOpen', v)}
+          onChange={(v) => update('windowOpen', v, 'Otwarcie okna', `${v}%`)}
         />
       </div>
 
       <hr className={styles.divider} />
-
-      {message && (
-        <p className={styles.message} data-type={message.type} role="status">
-          {message.text}
-        </p>
-      )}
 
       <div className={styles.actions}>
         <Button variant="neutral" disabled={viewOnly} onClick={() => setForm(getInitial(room))}>

@@ -1,35 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Header from '../../components/Header/Header'
-import { api } from '../../api/client'
+import { useRooms } from '../../data/useRooms'
 import { getAlertReasons } from '../../utils/alerts'
 import styles from './Alerts.module.css'
 
-const REFRESH_MS = 10000
-
 function Alerts() {
-  const [rooms, setRooms] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  const load = useCallback(async () => {
-    try {
-      setRooms(await api.getRooms())
-      setError('')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    load()
-    const timer = setInterval(() => {
-      if (!document.hidden) load()
-    }, REFRESH_MS)
-    return () => clearInterval(timer)
-  }, [load])
+  const { rooms, loading, error } = useRooms()
 
   const alerts = rooms
     .map((room) => ({ room, reasons: getAlertReasons(room) }))

@@ -59,17 +59,6 @@
   outline-offset: 1px;
 }
 
-.message {
-  font-size: var(--font-sm);
-  text-align: right;
-}
-.message[data-type='ok'] {
-  color: var(--color-success-text);
-}
-.message[data-type='error'] {
-  color: var(--color-critical-border);
-}
-
 .actions {
   display: flex;
   justify-content: flex-end;

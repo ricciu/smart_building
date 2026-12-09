@@ -85,16 +85,6 @@
   font-size: var(--font-sm);
 }
 
-.message {
-  font-size: var(--font-sm);
-}
-.message[data-type='ok'] {
-  color: var(--color-success-text);
-}
-.message[data-type='error'] {
-  color: var(--color-critical-border);
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;

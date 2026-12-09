@@ -1,0 +1,96 @@
+/* Prawy dolny róg, toasty jeden pod drugim, najnowszy na samym dole. */
+.host {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 1100; /* nad oknem alarmu (1000), żeby toasty były czytelne także przy nim */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(360px, calc(100vw - 2 * var(--space-4)));
+  pointer-events: none; /* kontener nie blokuje kliknięć w stronę pod spodem */
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: var(--font-sm);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  pointer-events: auto;
+
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+/* stan początkowy nowo wstawionego toastu: płynne wjechanie z dołu */
+@starting-style {
+  .toast {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.toast[data-type='info'] {
+  background: var(--color-neutral);
+  border-color: var(--color-neutral-border);
+  color: var(--color-text);
+}
+.toast[data-type='success'] {
+  background: var(--color-success-bg);
+  border-color: var(--color-success-text);
+  color: var(--color-success-text);
+}
+.toast[data-type='error'] {
+  background: var(--color-critical-bg);
+  border-color: var(--color-critical-border);
+  color: var(--color-critical-border);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-xl);
+  line-height: 1;
+  cursor: pointer;
+}
+.close:hover {
+  background: rgba(127, 127, 127, 0.2);
+}
+.close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+/* telefon: toasty na całą szerokość ekranu (z marginesem) */
+@media (max-width: 767px) {
+  .host {
+    left: var(--space-4);
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition: none;
+  }
+}

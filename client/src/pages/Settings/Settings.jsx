@@ -1,36 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Header from '../../components/Header/Header'
 import Button from '../../components/Button/Button'
+import { useToast } from '../../components/Toast/useToast'
 import { api } from '../../api/client'
+import { useRooms } from '../../data/useRooms'
 import styles from './Settings.module.css'
 
 function Settings() {
-  const [rooms, setRooms] = useState([])
+  const { rooms, reload } = useRooms()
+  const toast = useToast()
+  // tylko to, co użytkownik wpisał; pola, których nie ruszył, pokazują nazwę z kontekstu
   const [names, setNames] = useState({})
-  const [message, setMessage] = useState(null)
 
-  useEffect(() => {
-    api
-      .getRooms()
-      .then((data) => {
-        setRooms(data)
-        setNames(Object.fromEntries(data.map((room) => [room.id, room.name])))
-      })
-      .catch((err) => setMessage({ type: 'error', text: err.message }))
-  }, [])
-
-  const changed = rooms.filter((room) => (names[room.id] ?? room.name).trim() !== room.name)
+  const nameOf = (room) => names[room.id] ?? room.name
+  const changed = rooms.filter((room) => nameOf(room).trim() !== room.name)
 
   async function handleSave() {
-    setMessage(null)
     try {
-      const updated = await Promise.all(
-        changed.map((room) => api.renameRoom(room.id, names[room.id].trim()))
-      )
-      setRooms((prev) => prev.map((room) => updated.find((u) => u.id === room.id) ?? room))
-      setMessage({ type: 'ok', text: 'Zapisano nazwy pomieszczeń' })
+      await Promise.all(changed.map((room) => api.renameRoom(room.id, nameOf(room).trim())))
+      await reload() // nowe nazwy widać od razu także w panelu i na liście alertów
+      setNames({})
+      toast.success('Zapisano nazwy pomieszczeń')
     } catch (err) {
-      setMessage({ type: 'error', text: err.message })
+      toast.error(err.message)
     }
   }
 
@@ -52,19 +44,13 @@ function Settings() {
               <label key={room.id} className={styles.field}>
                 {room.floor}
                 <input
-                  value={names[room.id] ?? ''}
+                  value={nameOf(room)}
                   maxLength={30}
                   onChange={(e) => setNames({ ...names, [room.id]: e.target.value })}
                 />
               </label>
             ))}
           </div>
-
-          {message && (
-            <p className={styles.message} data-type={message.type} role="status">
-              {message.text}
-            </p>
-          )}
 
           <div className={styles.actions}>
             <Button disabled={changed.length === 0} onClick={handleSave}>
