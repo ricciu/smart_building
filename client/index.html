@@ -11,6 +11,13 @@
     <title>Smart Building</title>
   </head>
   <body>
+    <script>
+  (function () {
+    var saved = localStorage.getItem('sb_theme')
+    var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  })()
+</script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

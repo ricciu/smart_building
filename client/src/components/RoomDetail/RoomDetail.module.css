@@ -43,7 +43,7 @@
 }
 .badge[data-status='alarm'] {
   background: var(--color-alarm);
-  color: #fff;
+  color: var(--color-on-alarm);
 }
 
 .readings {
@@ -116,6 +116,7 @@
   border: 1px solid var(--color-neutral-border);
   border-radius: 50%;
   background: var(--color-neutral);
+  color: var(--color-text);
   font: inherit;
   font-size: var(--font-xl);
   line-height: 1;

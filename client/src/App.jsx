@@ -5,7 +5,7 @@ import Login from './pages/Login/Login'
 import Dashboard from './pages/Dashboard/Dashboard'
 import Settings from './pages/Settings/Settings'
 import Household from './pages/Household/Household'
-
+import Alerts from './pages/Alerts/Alerts'
 function App() {
   return (
     <BrowserRouter>
@@ -37,6 +37,14 @@ function App() {
   }
 />
           <Route path="*" element={<Navigate to="/" replace />} />
+          <Route
+  path="/alerts"
+  element={
+    <ProtectedRoute>
+      <Alerts />
+    </ProtectedRoute>
+  }
+/>
         </Routes>
       </AuthProvider>
     </BrowserRouter>

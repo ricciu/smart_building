@@ -1,9 +1,16 @@
 .page {
+  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
+}
+
+.themeSlot {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
 }
 
 .card {
@@ -34,6 +41,10 @@
   border-radius: var(--radius);
 }
 
+.logo img {
+  filter: var(--icon-filter);
+}
+
 .title {
   font-size: var(--font-xl);
   font-weight: var(--weight-semibold);
@@ -60,7 +71,7 @@
 
 .field input {
   padding: 11px 12px;
-  background: #fff;
+  background: var(--color-surface);
   border: 1px solid var(--color-neutral-border);
   border-radius: var(--radius);
   font: inherit;
