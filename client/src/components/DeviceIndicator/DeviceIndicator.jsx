@@ -1,16 +1,14 @@
 import { DEVICES } from './devices'
 import styles from './DeviceIndicator.module.css'
 
-function DeviceIndicator({ type, active }) {
-  const { icon, label } = DEVICES[type]
+// Podpisana plakietka włączonego urządzenia (ikona + krótkie słowo). Wyłączonych urządzeń
+// nie rysujemy wcale, więc komponent nie ma stanu "nieaktywne".
+function DeviceIndicator({ type }) {
+  const { icon, label, shortLabel } = DEVICES[type]
   return (
-    <span
-      className={styles.indicator}
-      data-type={type}
-      data-active={active}
-      title={`${label}: ${active ? 'włączone' : 'wyłączone'}`}
-    >
+    <span className={styles.indicator} data-type={type} title={label}>
       <img className={styles.icon} src={icon} alt="" />
+      {shortLabel}
     </span>
   )
 }

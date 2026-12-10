@@ -25,7 +25,9 @@ function getInitial(room) {
   }
 }
 
-function RoomDetail({ room, onSave }) {
+// `embedded`: formularz leży w arkuszu (BottomSheet), który ma własną ramkę i nagłówek
+// z nazwą pokoju, więc pomijamy tu ramkę i powtórzony tytuł.
+function RoomDetail({ room, onSave, embedded = false }) {
   const [form, setForm] = useState(getInitial(room))
   const toast = useToast()
 
@@ -60,10 +62,10 @@ function RoomDetail({ room, onSave }) {
   }
 
   return (
-    <section className={styles.card}>
+    <section className={styles.card} data-embedded={embedded}>
       <header className={styles.header}>
         <div>
-          <h2 className={styles.name}>{room.name}</h2>
+          {!embedded && <h2 className={styles.name}>{room.name}</h2>}
           <p className={styles.sub}>
             {room.floor} · zaktualizowano {new Date().toLocaleTimeString('pl-PL')}
           </p>

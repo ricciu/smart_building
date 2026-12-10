@@ -1,8 +1,10 @@
-/* Prawy dolny róg, toasty jeden pod drugim, najnowszy na samym dole. */
+/* Prawy dolny róg, toasty jeden pod drugim, najnowszy na samym dole.
+   Stos zaczyna się nad pływającym dzwonkiem alertów (jego rozmiar i odstęp od dołu),
+   na komputerze i na telefonie. */
 .host {
   position: fixed;
   right: var(--space-4);
-  bottom: var(--space-4);
+  bottom: calc(var(--space-4) + var(--alerts-button-size) + var(--space-3));
   z-index: 1100; /* nad oknem alarmu (1000), żeby toasty były czytelne także przy nim */
   display: flex;
   flex-direction: column;

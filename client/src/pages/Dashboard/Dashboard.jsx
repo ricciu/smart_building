@@ -2,21 +2,40 @@ import Header from '../../components/Header/Header'
 import StatCard from '../../components/StatCard/StatCard'
 import RoomCard from '../../components/RoomCard/RoomCard'
 import RoomDetail from '../../components/RoomDetail/RoomDetail'
+import BottomSheet from '../../components/BottomSheet/BottomSheet'
 import Legend from '../../components/Legend/Legend'
 import { useToast } from '../../components/Toast/useToast'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
 import { useRooms } from '../../data/useRooms'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import cloudSun from '../../assets/icons/cloud-sun.svg'
 import droplet from '../../assets/icons/droplet.svg'
 import thermometer from '../../assets/icons/thermometer.svg'
 import bell from '../../assets/icons/bell.svg'
 import styles from './Dashboard.module.css'
 
+// Od tej szerokości RoomDetail jest panelem obok listy; poniżej otwiera się w arkuszu.
+// Musi zgadzać się z media query w Dashboard.module.css.
+const WIDE_QUERY = '(min-width: 1100px)'
+
 function Dashboard() {
   const { user } = useAuth()
   const toast = useToast()
-  const { rooms, outside, loading, error, reload, saveRoom, selectedRoomId, selectRoom } = useRooms()
+  const {
+    rooms,
+    outside,
+    loading,
+    error,
+    reload,
+    saveRoom,
+    selectedRoomId,
+    selectRoom,
+    roomSheetOpen,
+    openRoomSheet,
+    closeRoomSheet,
+  } = useRooms()
+  const wide = useMediaQuery(WIDE_QUERY)
 
   async function handleReset() {
     if (!window.confirm('Czy na pewno? Stan budynku wróci do początkowego.')) return
@@ -29,14 +48,27 @@ function Dashboard() {
     }
   }
 
-  // brak wybranego (albo zniknął z listy) pokoju = pierwszy z listy
-  const selected = rooms.find((room) => room.id === selectedRoomId) ?? rooms[0]
+  // Brak wybranego (albo zniknął z listy) pokoju: na szerokim ekranie pierwszy z listy,
+  // na wąskim nic (arkusz ma się otworzyć dopiero po kliknięciu kafelka).
+  const selected = rooms.find((room) => room.id === selectedRoomId) ?? (wide ? rooms[0] : undefined)
+  // pokój otwarty w arkuszu; na szerokim ekranie arkusza nie ma
+  const sheetRoom = !wide && roomSheetOpen ? selected : undefined
+  const highlightedId = wide ? selected?.id : sheetRoom?.id
   const alertCount = rooms.filter((room) => room.status !== 'ok').length
   const avgTemp = rooms.length
     ? (rooms.reduce((sum, room) => sum + Number(room.temperature), 0) / rooms.length).toFixed(1)
     : '–'
 
-  const handleSave = (changes) => saveRoom(selected.id, changes)
+  function handleCardClick(roomId) {
+    selectRoom(roomId)
+    if (!wide) openRoomSheet()
+  }
+
+  // Błąd zapisu leci dalej do RoomDetail (toast), więc arkusz zamyka się tylko po sukcesie.
+  async function handleSave(changes) {
+    await saveRoom(selected.id, changes)
+    if (!wide) closeRoomSheet()
+  }
 
   return (
     <div>
@@ -77,18 +109,31 @@ function Dashboard() {
                 <RoomCard
                   key={room.id}
                   {...room}
-                  selected={room.id === selected?.id}
-                  onClick={() => selectRoom(room.id)}
+                  selected={room.id === highlightedId}
+                  onClick={() => handleCardClick(room.id)}
                 />
               ))}
             </div>
           </section>
         </main>
 
-        <aside>
-          {selected && <RoomDetail key={selected.id} room={selected} onSave={handleSave} />}
-        </aside>
+        {wide && (
+          <aside>
+            {selected && <RoomDetail key={selected.id} room={selected} onSave={handleSave} />}
+          </aside>
+        )}
       </div>
+
+      {sheetRoom && (
+        <BottomSheet
+          title={sheetRoom.name}
+          onClose={closeRoomSheet}
+          // po zamknięciu focus wraca na kafelek tego pokoju, niezależnie od tego, skąd arkusz otwarto
+          returnFocus={() => document.querySelector(`[data-room-id="${sheetRoom.id}"]`)}
+        >
+          <RoomDetail key={sheetRoom.id} room={sheetRoom} embedded onSave={handleSave} />
+        </BottomSheet>
+      )}
     </div>
   )
 }

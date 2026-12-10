@@ -29,6 +29,7 @@
   --font-sm: 14px;
   --font-md: 16px;
   --font-xl: 24px;
+  --font-2xl: 32px; /* duża temperatura na kafelku pokoju */
   --weight-regular: 400;
   --weight-semibold: 600;
 
@@ -40,6 +41,9 @@
   --space-6: 24px;
   --space-8: 32px;
   --radius: 8px;
+
+  /* średnica pływającego dzwonka; toasty odsuwają się od dołu o tyle, żeby go nie zasłaniać */
+  --alerts-button-size: 56px;
 
   --device-border: #2C2C2C;
   --device-light-bg: #FFF4CC;

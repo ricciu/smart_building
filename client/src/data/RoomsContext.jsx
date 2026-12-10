@@ -52,6 +52,19 @@ export function RoomsProvider({ children }) {
   // wystarczy setSelectedRoomId + navigate('/'). Z navigate(state) trzeba by dodatkowo
   // reagować efektem na zmianę lokalizacji, gdy użytkownik już jest na "/".
   const [selectedRoomId, setSelectedRoomId] = useState(null)
+  // Na telefonie i tablecie (poniżej 1100 px) pokój otwiera się w arkuszu, a nie w panelu obok
+  // listy. Osobna flaga (a nie samo selectedRoomId), bo zaznaczenie istnieje też bez arkusza:
+  // na szerokim ekranie pierwszy pokój jest zaznaczony domyślnie, a po wejściu na telefonie
+  // nic nie ma się samo otwierać. Flagę ustawia kliknięcie kafelka na wąskim ekranie albo
+  // showRoom (panel alertów, okno alarmu), które działają spoza Dashboardu.
+  const [roomSheetOpen, setRoomSheetOpen] = useState(false)
+
+  // Stan otwarcia panelu alertów też trzymamy tu, zamiast w osobnym kontekście UI: ten
+  // provider i tak renderuje okno "Nowy alarm", które musi umieć otworzyć panel, a dzwonek
+  // i panel czytają dane pokoi z tego samego miejsca. Jeden kontekst = jedno źródło prawdy.
+  const [alertsOpen, setAlertsOpen] = useState(false)
+  // Rośnie o 1 przy każdej serii nowych alertów; po zmianie dzwonek wie, że ma zapulsować.
+  const [newAlertTick, setNewAlertTick] = useState(0)
 
   // Refy zamiast stanu: ich zmiana nie powoduje przerysowań.
   const latestRequest = useRef(0) // numer ostatniego zapytania; starsze odpowiedzi są odrzucane
@@ -87,6 +100,7 @@ export function RoomsProvider({ children }) {
             }
           }
           if (newAlarms.length > 0) setAlarms((queue) => [...queue, ...newAlarms])
+          if (fresh.length > 0) setNewAlertTick((tick) => tick + 1)
         }
 
         reportedError.current = ''
@@ -117,7 +131,10 @@ export function RoomsProvider({ children }) {
     setLoading(true)
     setError('')
     setSelectedRoomId(null)
+    setRoomSheetOpen(false)
     setAlarms([])
+    setAlertsOpen(false)
+    setNewAlertTick(0) // inaczej dzwonek po ponownym zalogowaniu od razu by zapulsował
   }, [])
 
   // Odpytywanie działa tylko dla zalogowanego użytkownika (na ekranie logowania userId
@@ -145,11 +162,35 @@ export function RoomsProvider({ children }) {
 
   const alarm = alarms[0]
   const closeAlarm = useCallback(() => setAlarms((queue) => queue.slice(1)), [])
+  const openRoomSheet = useCallback(() => setRoomSheetOpen(true), [])
+  const closeRoomSheet = useCallback(() => setRoomSheetOpen(false), [])
+
+  // Jedyny sposób na "pokaż ten pokój": używa go okno alarmu i panel alertów. Na szerokim
+  // ekranie pokój trafia do panelu bocznego, na wąskim otwiera się arkusz (roomSheetOpen).
+  const showRoom = useCallback(
+    (roomId) => {
+      setSelectedRoomId(roomId)
+      setRoomSheetOpen(true)
+      navigate('/')
+    },
+    [navigate]
+  )
   const showAlarmRoom = useCallback(() => {
-    setSelectedRoomId(alarms[0].roomId)
+    showRoom(alarms[0].roomId)
     setAlarms((queue) => queue.slice(1))
-    navigate('/')
-  }, [alarms, navigate])
+  }, [alarms, showRoom])
+
+  // Panel pokazuje wszystkie aktywne alerty, więc kolejka okien "Nowy alarm" jest przy nim
+  // zbędna: czyścimy ją przy otwarciu i zamknięciu, a przy otwartym panelu okno się nie
+  // renderuje (dwa okna modalne naraz psułyby focus i blokadę przewijania strony).
+  const openAlerts = useCallback(() => {
+    setAlarms([])
+    setAlertsOpen(true)
+  }, [])
+  const closeAlerts = useCallback(() => {
+    setAlertsOpen(false)
+    setAlarms([])
+  }, [])
 
   const value = useMemo(
     () => ({
@@ -161,20 +202,45 @@ export function RoomsProvider({ children }) {
       saveRoom,
       selectedRoomId,
       selectRoom: setSelectedRoomId,
+      showRoom,
+      roomSheetOpen,
+      openRoomSheet,
+      closeRoomSheet,
+      alertsOpen,
+      openAlerts,
+      closeAlerts,
+      newAlertTick,
     }),
-    [rooms, outside, loading, error, load, saveRoom, selectedRoomId]
+    [
+      rooms,
+      outside,
+      loading,
+      error,
+      load,
+      saveRoom,
+      selectedRoomId,
+      showRoom,
+      roomSheetOpen,
+      openRoomSheet,
+      closeRoomSheet,
+      alertsOpen,
+      openAlerts,
+      closeAlerts,
+      newAlertTick,
+    ]
   )
 
   return (
     <RoomsContext.Provider value={value}>
       {children}
-      {alarm && (
+      {alarm && !alertsOpen && (
         <AlarmDialog
           key={alarm.id}
           roomName={alarm.roomName}
           reason={alarm.text}
           pending={alarms.length - 1}
           onShow={showAlarmRoom}
+          onShowAll={openAlerts}
           onClose={closeAlarm}
         />
       )}
