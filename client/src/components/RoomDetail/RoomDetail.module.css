@@ -8,6 +8,12 @@
   border-radius: var(--radius);
 }
 
+.card[data-embedded='true'] {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
 .header {
   display: flex;
   justify-content: space-between;

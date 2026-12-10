@@ -1,0 +1,228 @@
+/* Półprzezroczyste tło na cały ekran; panel przy prawej krawędzi. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000; /* jak okno alarmu (nigdy nie są otwarte naraz), pod toastami (1100) i dzwonkiem (1200) */
+  display: flex;
+  justify-content: flex-end;
+  background: var(--color-overlay);
+  animation: fade-in 0.2s ease-out;
+}
+
+/* telefon: cała szerokość */
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--color-bg);
+  border-left: 1px solid var(--color-border);
+  animation: slide-in 0.25s ease-out;
+}
+
+.head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.title {
+  font-size: var(--font-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.sub {
+  font-size: var(--font-sm);
+  color: var(--color-text-secondary);
+}
+
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-xl);
+  line-height: 1;
+  cursor: pointer;
+}
+.close:hover {
+  background: var(--color-neutral);
+}
+.close:focus-visible,
+.show:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain; /* przewijanie listy nie przewija strony pod spodem */
+}
+
+.error {
+  padding: var(--space-3);
+  background: var(--color-critical-bg);
+  border: 1px solid var(--color-critical-border);
+  border-radius: var(--radius);
+  font-size: var(--font-sm);
+  color: var(--color-critical-border);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative; /* zakotwiczenie rozciągniętego przycisku .show */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+}
+.item[data-status='alarm'] {
+  border-left-color: var(--color-alarm);
+}
+.item[data-status='warning'] {
+  border-left-color: var(--color-warning-border);
+}
+.item:hover {
+  background: var(--color-neutral);
+}
+/* focus z klawiatury widać na całej karcie, nie tylko na napisie przycisku */
+.item:has(.show:focus-visible) {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.name {
+  font-weight: var(--weight-semibold);
+}
+
+.floor {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-secondary);
+}
+
+.badge {
+  padding: 2px 10px;
+  border-radius: var(--radius);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+}
+.badge[data-status='alarm'] {
+  background: var(--color-alarm);
+  color: var(--color-on-alarm);
+}
+.badge[data-status='warning'] {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-border);
+}
+
+.reasons {
+  margin: 0;
+  padding-left: var(--space-6);
+  font-size: var(--font-sm);
+}
+
+.show {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-sm);
+  color: var(--color-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.show::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.emptyTitle {
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+}
+
+/* komputer: wąski panel przy prawej krawędzi */
+@media (min-width: 768px) {
+  .panel {
+    width: 420px;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .panel {
+    animation: none;
+  }
+}

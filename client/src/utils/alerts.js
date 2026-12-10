@@ -34,3 +34,13 @@ export function getAlertReasons(room) {
 
   return reasons
 }
+
+// Pokoje z aktywnymi alertami razem z powodami, alarmy przed ostrzeżeniami.
+// Sortowanie jest stabilne, więc w obrębie grupy zostaje kolejność pokoi.
+// Wspólne dla dzwonka (liczba, kolor) i panelu (lista).
+export function getActiveAlerts(rooms) {
+  return rooms
+    .map((room) => ({ room, reasons: getAlertReasons(room) }))
+    .filter((item) => item.reasons.length > 0)
+    .sort((a, b) => (b.room.status === 'alarm') - (a.room.status === 'alarm'))
+}

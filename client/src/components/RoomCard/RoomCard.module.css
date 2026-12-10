@@ -1,23 +1,28 @@
+/* Lewa krawędź w kolorze statusu (--status-color); pozostałe krawędzie zostają neutralne. */
 .card {
+  --status-color: var(--color-neutral-border);
+
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  min-width: 0; /* kolumna siatki może się zwęzić, tekst się zawija */
   padding: var(--space-4);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
+  border-left: 4px solid var(--status-color);
   border-radius: var(--radius);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.card[data-status='warning'] { border-color: var(--color-warning-border); }
-.card[data-status='alarm']   { border-color: var(--color-alarm); }
+.card[data-status='warning'] { --status-color: var(--color-warning-border); }
+.card[data-status='alarm']   { --status-color: var(--color-alarm); }
 
+/* zaznaczenie rysujemy ramką z cienia, żeby nie zasłaniało paska statusu i nie przesuwało układu */
 .card[data-selected='true'] {
   background: var(--color-selected-bg);
-  border-color: var(--color-selected-border);
-  border-width: 2px;
+  box-shadow: 0 0 0 2px var(--color-selected-border);
 }
 
 .top {
@@ -27,24 +32,56 @@
   gap: var(--space-2);
 }
 
-.name  { font-weight: var(--weight-semibold); }
-.floor { font-size: var(--font-sm); color: var(--color-text-muted); }
+.name  { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.floor { font-size: var(--font-sm); color: var(--color-text-secondary); }
 
 .temp {
-  margin-top: var(--space-2);
-  font-size: var(--font-xl);
+  margin-top: var(--space-1);
+  font-size: var(--font-2xl);
   font-weight: var(--weight-semibold);
+  line-height: 1.1;
 }
 
-.meta {
+/* najważniejsza linia kafelka: co się dzieje z temperaturą */
+.climate {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+.climate[data-tone='conflict'] { color: var(--color-alarm); }
+.climate[data-tone='reached']  { color: var(--color-success-text); }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
   font-size: var(--font-sm);
+  line-height: 1.3;
+}
+.chip[data-kind='off'] {
+  background: var(--color-neutral);
   color: var(--color-text-secondary);
 }
+.chip[data-kind='humidity'] {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-border);
+}
 
-.devices {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
+.viewOnly {
+  font-size: var(--font-sm);
+  color: var(--color-text-secondary);
 }
 
 .badge {
@@ -60,4 +97,34 @@
 .badge[data-status='alarm'] {
   background: var(--color-alarm);
   color: var(--color-on-alarm);
+}
+
+/* telefon: zwarty kafelek w dwóch kolumnach */
+@media (max-width: 767px) {
+  .card {
+    gap: var(--space-1);
+    padding: var(--space-3);
+  }
+
+  /* plakietka statusu ma się mieścić obok nazwy; zawija się dopiero, gdy naprawdę nie ma miejsca */
+  .top {
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .temp {
+    font-size: var(--font-xl);
+  }
+
+  .climate {
+    font-size: var(--font-sm);
+  }
+
+  .chip {
+    padding: 1px 6px;
+  }
+
+  .badge {
+    padding: 1px 6px;
+  }
 }

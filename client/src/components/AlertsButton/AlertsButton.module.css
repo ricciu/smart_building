@@ -1,0 +1,102 @@
+/* Kolor obwódki, plakietki i pulsu (--accent) zależy od najwyższego poziomu alertów:
+   alarm, ostrzeżenie albo (bez alertów) stonowany kolor ramki. */
+.button {
+  --accent: var(--color-border);
+
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 1200; /* nad toastami (1100) i oknem alarmu (1000) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--alerts-button-size);
+  height: var(--alerts-button-size);
+  padding: 0;
+  background: var(--color-surface);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 2px 8px var(--color-overlay);
+  cursor: pointer;
+}
+.button[data-level='alarm'] {
+  --accent: var(--color-alarm);
+}
+.button[data-level='warning'] {
+  --accent: var(--color-warning-border);
+}
+
+.button:hover {
+  background: var(--color-neutral);
+}
+.button:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+/* Dzwonek leży warstwowo nad oknami modalnymi (alarm, panel alertów, arkusz pokoju) i
+   zasłaniałby ich dolny róg, więc gdy któreś jest otwarte, go chowamy. Wystarczy
+   aria-modal: reguła działa w tej samej chwili, w której okno pojawia się lub znika z DOM,
+   więc po zamknięciu okna dzwonek od razu może przyjąć focus. visibility wyłącza go też
+   z kolejności Tab i z drzewa dostępności. */
+:global(body):has([aria-modal='true']) .button {
+  visibility: hidden;
+}
+
+.icon {
+  filter: var(--icon-filter);
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--color-on-alarm);
+  box-shadow: 0 0 0 2px var(--color-surface); /* oddziela plakietkę od obwódki */
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+}
+.button[data-level='warning'] .badge {
+  color: var(--color-warning-bg);
+}
+
+/* Krótki puls przy nowym alercie: pierścień rozchodzi się od przycisku i gaśnie. */
+.pulse {
+  position: absolute;
+  inset: -2px; /* na obwódce przycisku */
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0; /* poza animacją pierścień jest niewidoczny */
+  pointer-events: none;
+  animation: pulse 0.9s ease-out 2;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+
+.spacer {
+  height: calc(var(--alerts-button-size) + 2 * var(--space-4));
+}

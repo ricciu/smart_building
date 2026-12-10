@@ -1,0 +1,110 @@
+/* Półprzezroczyste tło na cały ekran; arkusz przy dolnej krawędzi. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900; /* pod oknem alarmu i panelem alertów (1000), które mogą się otworzyć nad nim, i pod toastami (1100) */
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--color-overlay);
+  animation: fade-in 0.2s ease-out;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px; /* na tablecie arkusz nie rozciąga się na całą szerokość */
+  max-height: 90vh;
+  max-height: 90dvh; /* dvh uwzględnia pasek adresu przeglądarki mobilnej, jeśli jest obsługiwane */
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-bottom: 0;
+  border-radius: calc(var(--radius) * 2) calc(var(--radius) * 2) 0 0;
+  animation: slide-up 0.25s ease-out;
+}
+
+.handle {
+  flex: none;
+  width: 40px;
+  height: 4px;
+  margin: var(--space-2) auto 0;
+  border-radius: 2px;
+  background: var(--color-neutral-border);
+}
+
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.title {
+  min-width: 0;
+  font-size: var(--font-xl);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-xl);
+  line-height: 1;
+  cursor: pointer;
+}
+.close:hover {
+  background: var(--color-neutral);
+}
+.close:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* własne przewijanie: strona pod spodem stoi (blokada w useModal) */
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .sheet {
+    animation: none;
+  }
+}

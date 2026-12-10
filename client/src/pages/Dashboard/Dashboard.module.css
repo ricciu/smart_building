@@ -55,6 +55,14 @@
   gap: var(--space-3);
 }
 
+/* telefon: dokładnie dwie kolumny kafelków (kafelek jest wtedy zwarty, patrz RoomCard) */
+@media (max-width: 767px) {
+  .rooms {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+  }
+}
+
 /* tablet */
 @media (min-width: 768px) {
   .content {

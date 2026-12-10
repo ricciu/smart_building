@@ -23,7 +23,6 @@ function Header({ onRefresh, onReset }) {
       </div>
       <nav id="main-nav" className={styles.nav} onClick={() => setMenuOpen(false)}>
   <NavLink to="/" end className={linkClass}>Panel</NavLink>
-  <NavLink to="/alerts" className={linkClass}>Alerty</NavLink>
   {user.role === 'admin' && (
     <>
       <NavLink to="/household" className={linkClass}>Domownicy</NavLink>
