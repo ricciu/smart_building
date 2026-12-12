@@ -83,9 +83,12 @@
   outline-offset: 1px;
 }
 
-/* telefon: toasty na całą szerokość ekranu (z marginesem) */
+/* telefon: toasty u góry, na całą szerokość ekranu (z marginesem). Na dole zasłaniałyby
+   przyciski akcji arkusza pokoju, a dzwonek nie jest już pływający (jest w nagłówku). */
 @media (max-width: 767px) {
   .host {
+    top: calc(var(--space-3) + env(safe-area-inset-top));
+    bottom: auto;
     left: var(--space-4);
     width: auto;
   }

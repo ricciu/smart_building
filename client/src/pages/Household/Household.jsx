@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react'
 import Header from '../../components/Header/Header'
 import Button from '../../components/Button/Button'
+import BottomSheet from '../../components/BottomSheet/BottomSheet'
 import UserForm from '../../components/UserForm/UserForm'
 import { useToast } from '../../components/Toast/useToast'
 import { DEVICE_LABELS } from '../../components/UserForm/deviceLabels'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
 import { useRooms } from '../../data/useRooms'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import styles from './Household.module.css'
+
+// Od tej szerokości formularz konta jest panelem obok listy; poniżej otwiera się w arkuszu.
+// Musi zgadzać się z media query w Household.module.css.
+const WIDE_QUERY = '(min-width: 1100px)'
+
+const ROLE_LABEL = { admin: 'Administrator', user: 'Użytkownik' }
 
 function describeAccess(user, roomNames) {
   if (user.rooms === 'all') return 'Wszystkie pomieszczenia, pełne sterowanie'
@@ -26,6 +34,7 @@ function Household() {
   const { user: me } = useAuth()
   const { rooms } = useRooms()
   const toast = useToast()
+  const wide = useMediaQuery(WIDE_QUERY)
   const [users, setUsers] = useState([])
   const [editing, setEditing] = useState(null) // null = zamknięty, { user } = edycja, { user: null } = nowe konto
   const [error, setError] = useState('')
@@ -42,17 +51,29 @@ function Household() {
 
   const roomNames = Object.fromEntries(rooms.map((room) => [room.id, room.name]))
 
+  // Na szerokim ekranie formularz zostaje otwarty po zapisie (można od razu zmienić coś jeszcze),
+  // w arkuszu na telefonie zamykamy go, tak jak formularz pokoju na panelu.
   async function handleSave(payload) {
-    if (editing.user) {
-      const updated = await api.updateUser(editing.user.id, payload)
-      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)))
-      setEditing({ user: updated })
-    } else {
-      const created = await api.createUser(payload)
-      setUsers((prev) => [...prev, created])
-      setEditing({ user: created })
-    }
+    const saved = editing.user
+      ? await api.updateUser(editing.user.id, payload)
+      : await api.createUser(payload)
+    setUsers((prev) =>
+      editing.user ? prev.map((u) => (u.id === saved.id ? saved : u)) : [...prev, saved]
+    )
+    setEditing(wide ? { user: saved } : null)
   }
+
+  const form = editing && (
+    <UserForm
+      key={editing.user?.id ?? 'new'}
+      user={editing.user}
+      rooms={rooms}
+      isSelf={editing.user?.id === me.id}
+      embedded={!wide}
+      onSave={handleSave}
+      onCancel={() => setEditing(null)}
+    />
+  )
 
   return (
     <div>
@@ -66,45 +87,75 @@ function Household() {
                 Zarządzaj kontami, rolami i tym, czym każda osoba może sterować.
               </p>
             </div>
-            <Button onClick={() => setEditing({ user: null })}>Dodaj domownika</Button>
+            <Button data-add-user="" onClick={() => setEditing({ user: null })}>
+              Dodaj domownika
+            </Button>
           </div>
 
           {error && <p className={styles.sub}>Nie udało się pobrać danych: {error}</p>}
 
           <ul className={styles.list}>
-            {users.map((user) => (
-              <li key={user.id} className={styles.item} data-blocked={user.blocked}>
-                <div className={styles.itemTop}>
-                  <p className={styles.name}>{user.displayName}</p>
-                  <span className={styles.role} data-role={user.role}>
-                    {user.role === 'admin' ? 'Administrator' : 'Użytkownik'}
-                  </span>
-                  {user.blocked && <span className={styles.blocked}>Zablokowane</span>}
-                </div>
-                <p className={styles.access}>{describeAccess(user, roomNames)}</p>
-                <div>
-                  <Button variant="neutral" onClick={() => setEditing({ user })}>
-                    Edytuj
-                  </Button>
-                </div>
-              </li>
-            ))}
+            {users.map((user) => {
+              const roleLabel = ROLE_LABEL[user.role] ?? ROLE_LABEL.user
+              // konto o nazwie "Administrator" nie potrzebuje drugiej plakietki "Administrator"
+              const showRole = user.displayName.trim().toLowerCase() !== roleLabel.toLowerCase()
+              return (
+                <li key={user.id} className={styles.item} data-blocked={user.blocked}>
+                  <div className={styles.itemTop}>
+                    <p className={styles.name}>{user.displayName}</p>
+                    {showRole && (
+                      <span className={styles.role} data-role={user.role}>
+                        {roleLabel}
+                      </span>
+                    )}
+                    {user.blocked && <span className={styles.blocked}>Zablokowane</span>}
+                  </div>
+                  <p className={styles.access}>{describeAccess(user, roomNames)}</p>
+                  <div>
+                    <Button
+                      variant="neutral"
+                      data-user-id={user.id}
+                      aria-label={`Edytuj konto: ${user.displayName}`}
+                      onClick={() => setEditing({ user })}
+                    >
+                      Edytuj
+                    </Button>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         </main>
 
-        {editing && (
-          <aside>
-            <UserForm
-              key={editing.user?.id ?? 'new'}
-              user={editing.user}
-              rooms={rooms}
-              isSelf={editing.user?.id === me.id}
-              onSave={handleSave}
-              onCancel={() => setEditing(null)}
-            />
+        {wide && (
+          <aside className={styles.aside}>
+            {form ?? (
+              <div className={styles.placeholder}>
+                <p className={styles.placeholderTitle}>Wybierz domownika</p>
+                <p className={styles.sub}>
+                  Kliknij „Edytuj” przy koncie, aby zmienić jego rolę i uprawnienia, albo dodaj nowego
+                  domownika.
+                </p>
+              </div>
+            )}
           </aside>
         )}
       </div>
+
+      {!wide && editing && (
+        <BottomSheet
+          title={editing.user ? `Konto: ${editing.user.displayName}` : 'Nowy domownik'}
+          onClose={() => setEditing(null)}
+          // po zamknięciu focus wraca na przycisk, który otworzył arkusz
+          returnFocus={() =>
+            document.querySelector(
+              editing.user ? `[data-user-id="${editing.user.id}"]` : '[data-add-user]'
+            )
+          }
+        >
+          {form}
+        </BottomSheet>
+      )}
     </div>
   )
 }

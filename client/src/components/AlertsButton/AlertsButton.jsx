@@ -1,20 +1,18 @@
 import { useMemo } from 'react'
 import { useRooms } from '../../data/useRooms'
 import { getActiveAlerts } from '../../utils/alerts'
+import { plural } from '../../utils/plural'
 import bell from '../../assets/icons/bell.svg'
 import styles from './AlertsButton.module.css'
 
 // "1 aktywny", "3 aktywne", "5 aktywnych", "12 aktywnych", "22 aktywne"
-function activeWord(count) {
-  if (count === 1) return 'aktywny'
-  const lastTwo = count % 100
-  const last = count % 10
-  return last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14) ? 'aktywne' : 'aktywnych'
-}
+const activeWord = (count) => plural(count, 'aktywny', 'aktywne', 'aktywnych')
 
-// Pływający dzwonek w prawym dolnym rogu, renderowany raz w App (tylko dla zalogowanego).
-// `ref` wskazuje przycisk, żeby panel mógł oddać mu focus po zamknięciu.
-function AlertsButton({ ref }) {
+// Dzwonek alertów w dwóch wariantach (CSS pokazuje na raz tylko jeden):
+//  - 'floating': pływający w prawym dolnym rogu (komputer i tablet), renderowany raz w App,
+//  - 'inline': w nagłówku strony (telefon), żeby nie zasłaniał treści ani nie kłócił się z toastami.
+// Atrybut data-alerts-trigger pozwala panelowi oddać focus temu, który jest widoczny.
+function AlertsButton({ variant = 'floating' }) {
   const { rooms, openAlerts, newAlertTick } = useRooms()
   const alerts = useMemo(() => getActiveAlerts(rooms), [rooms])
   const count = alerts.length
@@ -27,10 +25,10 @@ function AlertsButton({ ref }) {
   return (
     <>
       <button
-        ref={ref}
         type="button"
-        className={styles.button}
+        className={`${styles.button} ${styles[variant]}`}
         data-level={level}
+        data-alerts-trigger=""
         aria-label={label}
         aria-haspopup="dialog"
         onClick={openAlerts}
@@ -44,8 +42,8 @@ function AlertsButton({ ref }) {
         {/* nowy `key` przy każdej serii alertów montuje element od nowa i animacja startuje od zera */}
         {newAlertTick > 0 && <span key={newAlertTick} className={styles.pulse} aria-hidden="true" />}
       </button>
-      {/* rezerwa na końcu strony, żeby przycisk nie przykrywał ostatnich elementów po przewinięciu */}
-      <div className={styles.spacer} aria-hidden="true" />
+      {/* rezerwa na końcu strony, żeby pływający przycisk nie przykrywał ostatnich elementów */}
+      {variant === 'floating' && <div className={styles.spacer} aria-hidden="true" />}
     </>
   )
 }

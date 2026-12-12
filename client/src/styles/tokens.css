@@ -4,8 +4,9 @@
   --color-surface: #ffffff;
   --color-border: #d9d9d9;
   --color-text: #1e1e1e;
-  --color-text-secondary: #757575;
+  --color-text-secondary: #666666; /* min. 4,5:1 także na tle #f5f5f5 i zaznaczonego kafelka */
   --color-text-muted: #b3b3b3;
+  --color-control-off: #8a8a8a; /* tło wyłączonego przełącznika: min. 3:1 względem powierzchni */
   --color-primary: #2c2c2c;
   --color-primary-text: #f5f5f5;
   --color-neutral: #e3e3e3;
@@ -19,7 +20,7 @@
   --color-success-text: #02542d;
   --color-selected-bg: #F0F4FF;
   --color-selected-border: #900B09;
-  --color-alarm: #EC221F;
+  --color-alarm: #D4130F; /* biały tekst na nim i on sam jako tekst na jasnych tłach: min. 4,5:1 */
   --color-success-bg: #CFF7D3;
   --color-on-alarm: #ffffff;
   --color-overlay: rgba(0, 0, 0, 0.5); /* tło okna alarmu */
@@ -28,6 +29,7 @@
   --font-family: 'Inter', system-ui, sans-serif;
   --font-sm: 14px;
   --font-md: 16px;
+  --font-lg: 20px;
   --font-xl: 24px;
   --font-2xl: 32px; /* duża temperatura na kafelku pokoju */
   --weight-regular: 400;
@@ -44,6 +46,9 @@
 
   /* średnica pływającego dzwonka; toasty odsuwają się od dołu o tyle, żeby go nie zasłaniać */
   --alerts-button-size: 56px;
+  /* miejsce od dołu okna zajęte przez pływający dzwonek (rozmiar + odstępy); przyklejone panele
+     boczne kończą się nad nim, żeby ich przyciski nie chowały się pod dzwonkiem */
+  --alerts-clearance: calc(var(--alerts-button-size) + 2 * var(--space-4));
 
   --device-border: #2C2C2C;
   --device-light-bg: #FFF4CC;
@@ -75,6 +80,7 @@
   --color-text: #e8eaed;
   --color-text-secondary: #a0a6ad;
   --color-text-muted: #848b94;
+  --color-control-off: #848b94;
   --color-primary: #e8eaed;
   --color-primary-text: #15171a;
   --color-neutral: #2b2f35;

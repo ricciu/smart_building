@@ -12,6 +12,8 @@
 
 .slider input {
   width: 100%;
+  height: 32px; /* wyższa strefa dotyku niż domyślne 16 px */
+  margin: 0;
   accent-color: var(--color-primary);
 }
 

@@ -1,4 +1,3 @@
-import { useRef } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
 import { useAuth } from './auth/useAuth'
@@ -12,12 +11,12 @@ import Settings from './pages/Settings/Settings'
 import Household from './pages/Household/Household'
 
 // Osobny komponent, bo potrzebuje useAuth() i useLocation(), a App stoi nad ich providerami.
-// Dzwonek i panel alertów są tu raz, obok tras: dostępne z każdego ekranu zalogowanego
+// Pływający dzwonek i panel alertów są tu raz, obok tras: dostępne z każdego ekranu zalogowanego
 // użytkownika, a niewidoczne na ekranie logowania (brak użytkownika albo trasa /login).
+// Na telefonie dzwonek jest w nagłówku strony (Header), a pływający jest wtedy ukryty w CSS.
 function AppRoutes() {
   const { user } = useAuth()
   const { pathname } = useLocation()
-  const bellRef = useRef(null) // panel oddaje na niego focus po zamknięciu
 
   return (
     <>
@@ -51,8 +50,8 @@ function AppRoutes() {
       </Routes>
       {user && pathname !== '/login' && (
         <>
-          <AlertsButton ref={bellRef} />
-          <AlertsPanel returnFocusRef={bellRef} />
+          <AlertsButton variant="floating" />
+          <AlertsPanel />
         </>
       )}
     </>

@@ -23,7 +23,7 @@ function Legend() {
         ))}
       </ul>
       <p className={styles.hint}>
-        Plakietki pokazują tylko włączone urządzenia. Wilgotność pojawia się, gdy wyjdzie poza{' '}
+        Na kafelku widać tylko włączone urządzenia. Wilgotność pojawia się, gdy wyjdzie poza{' '}
         {HUMIDITY_RANGE.min}–{HUMIDITY_RANGE.max}%.
       </p>
     </div>

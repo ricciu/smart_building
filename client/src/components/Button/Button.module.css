@@ -1,4 +1,5 @@
 .button {
+  min-height: 44px; /* wygodny cel dotyku */
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
   border: 1px solid transparent;
@@ -16,4 +17,26 @@
   background: var(--color-neutral);
   border-color: var(--color-neutral-border);
   color: var(--color-text);
+}
+
+/* akcje nieodwracalne (np. przywrócenie stanu początkowego) */
+.button[data-variant='danger'] {
+  background: var(--color-alarm);
+  border-color: var(--color-alarm);
+  color: var(--color-on-alarm);
+}
+
+/* półprzezroczysta nakładka działa tak samo w obu motywach i dla każdego wariantu */
+.button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 999px rgba(127, 127, 127, 0.16);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-selected-border);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

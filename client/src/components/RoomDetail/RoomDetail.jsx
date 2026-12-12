@@ -7,34 +7,67 @@ import styles from './RoomDetail.module.css'
 
 const STATUS_LABEL = { ok: 'Brak alertów', warning: 'Uwaga', alarm: 'Alarm' }
 
-// Jeden wspólny klucz: kolejne toasty z tego formularza podmieniają się nawzajem, więc
-// przeciąganie suwaka nie zasypuje ekranu, a zielony toast po zapisie zastępuje
-// szare "kliknij Zapisz" (które po zapisie byłoby już nieprawdziwe).
+// Po włączeniu urządzenia z poziomem 0% (np. światło o jasności 0) ustawiamy sensowną
+// wartość, żeby "włączone" faktycznie coś robiło.
+const DEFAULT_LEVEL = { brightness: 70, power: 60 }
+
+// Jeden klucz: toast po zapisie (sukces albo błąd) podmienia poprzedni, zamiast się nawarstwiać.
 const TOAST_KEY = 'room-form'
 
+// Wartości wyjściowe formularza to to, co jest teraz w budynku (łącznie z poziomami suwaków).
 function getInitial(room) {
+  const levels = room.levels ?? {}
   return {
     setpoint: Number(room.setpoint),
     lightOn: room.devices.light,
-    brightness: 70,
-    blinds: room.devices.blinds ? 40 : 0,
+    brightness: levels.brightness ?? 0,
+    blinds: levels.blinds ?? (room.devices.blinds ? 100 : 0),
     heatingOn: room.devices.heating,
-    power: 60,
+    power: levels.power ?? 0,
     acOn: room.devices.ac,
-    windowOpen: room.devices.window ? 100 : 0,
+    windowOpen: levels.window ?? (room.devices.window ? 100 : 0),
   }
+}
+
+function formatUpdated(iso) {
+  const date = iso ? new Date(iso) : null
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleTimeString('pl-PL') : null
 }
 
 // `embedded`: formularz leży w arkuszu (BottomSheet), który ma własną ramkę i nagłówek
 // z nazwą pokoju, więc pomijamy tu ramkę i powtórzony tytuł.
 function RoomDetail({ room, onSave, embedded = false }) {
-  const [form, setForm] = useState(getInitial(room))
+  // Trzymamy tylko to, co użytkownik zmienił (`edits`); reszta pola pochodzi z aktualnych
+  // danych pokoju. Dzięki temu odświeżenie co 10 s nie zostawia w formularzu nieaktualnych
+  // wartości, a "niezapisane zmiany" oznaczają dokładnie to, co użytkownik ruszył.
+  const base = getInitial(room)
+  const [edits, setEdits] = useState({})
+  const [saving, setSaving] = useState(false)
   const toast = useToast()
+  const form = { ...base, ...edits }
+  const dirty = Object.keys(edits).length > 0
 
-  // zmiana pola formularza + szary toast "Zmieniono: <co> - <nowa wartość> (kliknij Zapisz)"
-  function update(field, value, label, valueText) {
-    setForm({ ...form, [field]: value })
-    toast.info(`Zmieniono: ${label} - ${valueText} (kliknij Zapisz)`, { key: TOAST_KEY })
+  // zmiana pól formularza; wartość równa tej w budynku przestaje być "zmianą"
+  function change(patch) {
+    setEdits((prev) => {
+      const next = { ...prev, ...patch }
+      for (const key of Object.keys(patch)) if (next[key] === base[key]) delete next[key]
+      return next
+    })
+  }
+
+  function toggleLight(on) {
+    change({
+      lightOn: on,
+      ...(on && form.brightness === 0 ? { brightness: DEFAULT_LEVEL.brightness } : {}),
+    })
+  }
+
+  function toggleHeating(on) {
+    change({
+      heatingOn: on,
+      ...(on && form.power === 0 ? { power: DEFAULT_LEVEL.power } : {}),
+    })
   }
 
   const allowed = room.canControl || []
@@ -44,22 +77,28 @@ function RoomDetail({ room, onSave, embedded = false }) {
     !can(device) && <span className={styles.lock}>Brak uprawnień</span>
 
   async function handleSave() {
+    setSaving(true)
     try {
       await onSave({
         setpoint: form.setpoint,
-        devices: {
-          light: form.lightOn,
-          blinds: form.blinds > 0,
-          heating: form.heatingOn,
-          ac: form.acOn,
-          window: form.windowOpen > 0,
+        devices: { light: form.lightOn, heating: form.heatingOn, ac: form.acOn },
+        levels: {
+          brightness: form.brightness,
+          power: form.power,
+          blinds: form.blinds,
+          window: form.windowOpen,
         },
       })
+      setEdits({})
       toast.success(`Zapisano zmiany w: ${room.name}`, { key: TOAST_KEY })
     } catch (err) {
       toast.error(err.message, { key: TOAST_KEY })
+    } finally {
+      setSaving(false)
     }
   }
+
+  const updated = formatUpdated(room.updatedAt)
 
   return (
     <section className={styles.card} data-embedded={embedded}>
@@ -67,7 +106,8 @@ function RoomDetail({ room, onSave, embedded = false }) {
         <div>
           {!embedded && <h2 className={styles.name}>{room.name}</h2>}
           <p className={styles.sub}>
-            {room.floor} · zaktualizowano {new Date().toLocaleTimeString('pl-PL')}
+            {room.floor}
+            {updated && ` · zaktualizowano ${updated}`}
           </p>
         </div>
         <span className={styles.badge} data-status={room.status}>
@@ -100,19 +140,21 @@ function RoomDetail({ room, onSave, embedded = false }) {
         </div>
         <div className={styles.stepper}>
           <button
+            type="button"
             className={styles.stepBtn}
             aria-label="Zmniejsz temperaturę"
             disabled={!can('heating') || form.setpoint <= 16}
-            onClick={() => update('setpoint', form.setpoint - 1, 'Temperatura zadana', `${form.setpoint - 1}°C`)}
+            onClick={() => change({ setpoint: form.setpoint - 1 })}
           >
             −
           </button>
           <span className={styles.stepValue}>{form.setpoint}°C</span>
           <button
+            type="button"
             className={styles.stepBtn}
             aria-label="Zwiększ temperaturę"
             disabled={!can('heating') || form.setpoint >= 28}
-            onClick={() => update('setpoint', form.setpoint + 1, 'Temperatura zadana', `${form.setpoint + 1}°C`)}
+            onClick={() => change({ setpoint: form.setpoint + 1 })}
           >
             +
           </button>
@@ -123,20 +165,14 @@ function RoomDetail({ room, onSave, embedded = false }) {
 
       <div className={styles.group}>
         <div className={styles.row}>
-          <p className={styles.rowTitle}>Oświetlenie</p>
-          {lock('light') || (
-            <Toggle
-              label="Oświetlenie"
-              checked={form.lightOn}
-              onChange={(v) => update('lightOn', v, 'Oświetlenie', v ? 'włączone' : 'wyłączone')}
-            />
-          )}
+          <p className={styles.rowTitle}>Światło</p>
+          {lock('light') || <Toggle label="Światło" checked={form.lightOn} onChange={toggleLight} />}
         </div>
         <Slider
           label="Jasność"
           value={form.brightness}
-          disabled={!can('light')}
-          onChange={(v) => update('brightness', v, 'Jasność', `${v}%`)}
+          disabled={!can('light') || !form.lightOn}
+          onChange={(v) => change({ brightness: v })}
         />
       </div>
 
@@ -149,7 +185,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
           label="Rolety odsłonięte"
           value={form.blinds}
           disabled={!can('blinds')}
-          onChange={(v) => update('blinds', v, 'Rolety odsłonięte', `${v}%`)}
+          onChange={(v) => change({ blinds: v })}
         />
       </div>
 
@@ -157,31 +193,23 @@ function RoomDetail({ room, onSave, embedded = false }) {
 
       <div className={styles.group}>
         <div className={styles.row}>
-          <p className={styles.rowTitle}>Grzejnik</p>
+          <p className={styles.rowTitle}>Ogrzewanie</p>
           {lock('heating') || (
-            <Toggle
-              label="Grzejnik"
-              checked={form.heatingOn}
-              onChange={(v) => update('heatingOn', v, 'Grzejnik', v ? 'włączony' : 'wyłączony')}
-            />
+            <Toggle label="Ogrzewanie" checked={form.heatingOn} onChange={toggleHeating} />
           )}
         </div>
         <Slider
-          label="Moc grzejnika"
+          label="Moc ogrzewania"
           value={form.power}
-          disabled={!can('heating')}
-          onChange={(v) => update('power', v, 'Moc grzejnika', `${v}%`)}
+          disabled={!can('heating') || !form.heatingOn}
+          onChange={(v) => change({ power: v })}
         />
       </div>
 
       <div className={styles.row}>
         <p className={styles.rowTitle}>Klimatyzacja</p>
         {lock('ac') || (
-          <Toggle
-            label="Klimatyzacja"
-            checked={form.acOn}
-            onChange={(v) => update('acOn', v, 'Klimatyzacja', v ? 'włączona' : 'wyłączona')}
-          />
+          <Toggle label="Klimatyzacja" checked={form.acOn} onChange={(v) => change({ acOn: v })} />
         )}
       </div>
 
@@ -194,20 +222,26 @@ function RoomDetail({ room, onSave, embedded = false }) {
           label="Otwarcie okna"
           value={form.windowOpen}
           disabled={!can('window')}
-          onChange={(v) => update('windowOpen', v, 'Otwarcie okna', `${v}%`)}
+          onChange={(v) => change({ windowOpen: v })}
         />
       </div>
 
-      <hr className={styles.divider} />
-
-      <div className={styles.actions}>
-        <Button variant="neutral" disabled={viewOnly} onClick={() => setForm(getInitial(room))}>
-          Anuluj
-        </Button>
-        <Button disabled={viewOnly} onClick={handleSave}>
-          Zapisz
-        </Button>
-      </div>
+      {/* Stopka zostaje na dole widocznego obszaru (sticky), więc "Zapisz" nie ucieka pod długą listą. */}
+      {!viewOnly && (
+        <div className={styles.footer}>
+          <p className={styles.dirty} role="status">
+            {dirty ? 'Niezapisane zmiany' : ''}
+          </p>
+          <div className={styles.actions}>
+            <Button variant="neutral" disabled={!dirty || saving} onClick={() => setEdits({})}>
+              Anuluj
+            </Button>
+            <Button disabled={!dirty || saving} onClick={handleSave}>
+              {saving ? 'Zapisywanie…' : 'Zapisz'}
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

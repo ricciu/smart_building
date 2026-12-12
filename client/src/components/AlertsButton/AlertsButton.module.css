@@ -3,21 +3,46 @@
 .button {
   --accent: var(--color-border);
 
-  position: fixed;
-  right: var(--space-4);
-  bottom: var(--space-4);
-  z-index: 1200; /* nad toastami (1100) i oknem alarmu (1000) */
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--alerts-button-size);
-  height: var(--alerts-button-size);
   padding: 0;
   background: var(--color-surface);
   border: 2px solid var(--accent);
   border-radius: 50%;
-  box-shadow: 0 2px 8px var(--color-overlay);
   cursor: pointer;
+}
+
+/* komputer i tablet: pływający w prawym dolnym rogu */
+.floating {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 1200; /* nad toastami (1100) i oknem alarmu (1000) */
+  width: var(--alerts-button-size);
+  height: var(--alerts-button-size);
+  box-shadow: 0 2px 8px var(--color-overlay);
+}
+
+/* telefon: w nagłówku, obok menu */
+.inline {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+}
+
+@media (max-width: 767px) {
+  .floating,
+  .spacer {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .inline {
+    display: none;
+  }
 }
 .button[data-level='alarm'] {
   --accent: var(--color-alarm);
@@ -98,5 +123,5 @@
 }
 
 .spacer {
-  height: calc(var(--alerts-button-size) + 2 * var(--space-4));
+  height: var(--alerts-clearance);
 }

@@ -59,9 +59,31 @@
   outline-offset: 1px;
 }
 
+.fieldWide {
+  max-width: 480px;
+}
+
+.cardText {
+  font-size: var(--font-sm);
+  color: var(--color-text-secondary);
+}
+
+/* karta z akcją nieodwracalną: wyraźnie oddzielona od zwykłych ustawień */
+.danger {
+  border-color: var(--color-critical-border);
+}
+
+.problem {
+  font-size: var(--font-sm);
+  color: var(--color-critical-border);
+}
+
 .actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: var(--space-3);
 }
 
 @media (min-width: 768px) {

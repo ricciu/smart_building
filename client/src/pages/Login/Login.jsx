@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import Button from '../../components/Button/Button'
@@ -9,8 +9,10 @@ import styles from './Login.module.css'
 function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const uid = useId()
   const [loginName, setLoginName] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -45,25 +47,40 @@ function Login() {
         </p>
 
         <form className={styles.form} onSubmit={handleSubmit}>
-          <label className={styles.field}>
-            Login
+          <div className={styles.field}>
+            <label htmlFor={`${uid}-login`}>Login</label>
             <input
+              id={`${uid}-login`}
               value={loginName}
               onChange={(e) => setLoginName(e.target.value)}
               autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               required
             />
-          </label>
-          <label className={styles.field}>
-            Hasło
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </label>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={`${uid}-password`}>Hasło</label>
+            <div className={styles.passwordWrap}>
+              <input
+                id={`${uid}-password`}
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                className={styles.reveal}
+                aria-pressed={showPassword}
+                aria-label={showPassword ? 'Ukryj hasło' : 'Pokaż hasło'}
+                onClick={() => setShowPassword((shown) => !shown)}
+              >
+                {showPassword ? 'Ukryj' : 'Pokaż'}
+              </button>
+            </div>
+          </div>
 
           {error && (
             <p className={styles.error} role="alert">
@@ -76,9 +93,24 @@ function Login() {
           </Button>
         </form>
 
-        <p className={styles.demo}>
-          Konta demo: admin / admin123, dziecko / dziecko123, gosc / gosc123
-        </p>
+        {/* Zamiast listy kont demo: pomoc dla osoby, która uruchamia system pierwszy raz albo
+            zgubiła hasło. Nie ujawnia żadnych loginów ani haseł. */}
+        <details className={styles.help}>
+          <summary>Pierwsze logowanie albo nie pamiętasz hasła?</summary>
+          <ul className={styles.helpList}>
+            <li>
+              <strong>Pierwsze uruchomienie:</strong> zaloguj się kontem administratora, które ustawiła
+              osoba uruchamiająca system, i od razu zmień jego hasło w zakładce Domownicy.
+            </li>
+            <li>
+              <strong>Nie pamiętasz hasła?</strong> Poproś administratora o ustawienie nowego (Domownicy →
+              Edytuj konto).
+            </li>
+            <li>
+              <strong>Nie masz konta?</strong> Administrator doda je w zakładce Domownicy → Dodaj domownika.
+            </li>
+          </ul>
+        </details>
       </div>
     </div>
   )

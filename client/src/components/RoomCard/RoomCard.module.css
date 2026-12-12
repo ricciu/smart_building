@@ -19,6 +19,17 @@
 .card[data-status='warning'] { --status-color: var(--color-warning-border); }
 .card[data-status='alarm']   { --status-color: var(--color-alarm); }
 
+.card:hover:not([data-selected='true']) {
+  border-color: var(--color-neutral-border);
+  border-left-color: var(--status-color);
+  background: var(--color-neutral);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
 /* zaznaczenie rysujemy ramką z cienia, żeby nie zasłaniało paska statusu i nie przesuwało układu */
 .card[data-selected='true'] {
   background: var(--color-selected-bg);

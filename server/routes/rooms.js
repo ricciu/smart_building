@@ -5,6 +5,8 @@ import { getStatus } from '../utils/alerts.js'
 
 const router = Router()
 const ALL_DEVICES = ['light', 'blinds', 'heating', 'ac', 'window']
+// Poziomy (suwaki 0–100) i urządzenie, do którego sterowania potrzebne jest uprawnienie.
+const LEVEL_DEVICE = { brightness: 'light', power: 'heating', blinds: 'blinds', window: 'window' }
 const names = {}
 
 const toId = (apiId) => Number(String(apiId).replace('room', ''))
@@ -25,19 +27,33 @@ function toRoom(api) {
       ac: api.air_conditioning.on,
       window: api.window.position > 0,
     },
+    // dokładne wartości suwaków (0–100), żeby formularz pokazywał to, co naprawdę jest w budynku
+    levels: {
+      brightness: Number(api.light.brightness ?? 0),
+      power: Number(api.radiator.power ?? 0),
+      blinds: Number(api.blinds.position ?? 0),
+      window: Number(api.window.position ?? 0),
+    },
+    // czas ostatniej zmiany danych pokoju po stronie budynku (ISO), a nie czas renderu
+    updatedAt: api.last_update ?? null,
   }
   room.status = getStatus(room)
   return room
 }
 
 // Nasza zmiana -> ciało PATCH dla API
-function toPatchBody(changes, setpoint) {
+function toPatchBody(changes, setpoint, levels = {}) {
   const body = {}
   if ('light' in changes) body.light = { on: changes.light }
   if ('blinds' in changes) body.blinds = { position: changes.blinds ? 100 : 0 }
   if ('heating' in changes) body.radiator = { on: changes.heating }
   if ('ac' in changes) body.air_conditioning = { on: changes.ac }
   if ('window' in changes) body.window = { position: changes.window ? 100 : 0 }
+  // dokładny poziom wygrywa z przełączeniem 0/100 z `changes`
+  if ('brightness' in levels) body.light = { ...body.light, brightness: levels.brightness }
+  if ('power' in levels) body.radiator = { ...body.radiator, power: levels.power }
+  if ('blinds' in levels) body.blinds = { position: levels.blinds }
+  if ('window' in levels) body.window = { position: levels.window }
   if (setpoint !== undefined) body.temperature_setpoint = setpoint
   return body
 }
@@ -86,7 +102,7 @@ router.patch('/:id', handle(async (req, res) => {
     return res.status(403).json({ message: 'Brak dostępu do pomieszczenia' })
   }
 
-  const { setpoint, devices } = req.body
+  const { setpoint, devices, levels } = req.body
   const changes = {}
   for (const key of ALL_DEVICES) {
     if (devices && typeof devices[key] === 'boolean' && devices[key] !== room.devices[key]) {
@@ -94,6 +110,23 @@ router.patch('/:id', handle(async (req, res) => {
     }
   }
   const forbidden = Object.keys(changes).filter((key) => !allowed.includes(key))
+
+  // Suwaki: zapisujemy tylko te, które faktycznie się zmieniły (reszta formularza nie ma
+  // prawa nadpisać zmian, które ktoś inny zrobił w międzyczasie).
+  const levelChanges = {}
+  if (levels && typeof levels === 'object') {
+    for (const [key, device] of Object.entries(LEVEL_DEVICE)) {
+      if (levels[key] === undefined) continue
+      const value = Number(levels[key])
+      if (!Number.isInteger(value) || value < 0 || value > 100) {
+        return res.status(400).json({ message: 'Wartości suwaków muszą być liczbami od 0 do 100' })
+      }
+      if (value !== room.levels[key]) {
+        levelChanges[key] = value
+        if (!allowed.includes(device)) forbidden.push(device)
+      }
+    }
+  }
 
   let newSetpoint
   if (setpoint !== undefined) {
@@ -108,10 +141,10 @@ router.patch('/:id', handle(async (req, res) => {
   }
 
   if (forbidden.length > 0) {
-    return res.status(403).json({ message: `Brak uprawnień do: ${forbidden.join(', ')}` })
+    return res.status(403).json({ message: `Brak uprawnień do: ${[...new Set(forbidden)].join(', ')}` })
   }
 
-  const body = toPatchBody(changes, newSetpoint)
+  const body = toPatchBody(changes, newSetpoint, levelChanges)
   if (Object.keys(body).length === 0) {
     return res.json({ ...room, canControl: allowed })
   }

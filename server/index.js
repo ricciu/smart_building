@@ -4,6 +4,7 @@ import cors from 'cors'
 import authRoutes from './routes/auth.js'
 import roomsRoutes from './routes/rooms.js'
 import usersRoutes from './routes/users.js'
+import buildingRoutes from './routes/building.js'
 import { ensureBuilding } from './services/buildingApi.js'
 const app = express()
 
@@ -17,6 +18,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes)
 app.use('/api/rooms', roomsRoutes)
 app.use('/api/users', usersRoutes)
+app.use('/api/building', buildingRoutes)
 const PORT = process.env.PORT || 3001
 await ensureBuilding().catch((err) => console.error('API budynku niedostępne:', err.message))
 app.listen(PORT, () => {

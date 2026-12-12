@@ -43,6 +43,8 @@ export function RoomsProvider({ children }) {
 
   const [rooms, setRooms] = useState([])
   const [outside, setOutside] = useState(null)
+  const [buildingName, setBuildingName] = useState('')
+  const [lastUpdated, setLastUpdated] = useState(null) // Date ostatniego udanego pobrania pokoi
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [alarms, setAlarms] = useState([]) // kolejka alarmów czekających na okno
@@ -106,6 +108,7 @@ export function RoomsProvider({ children }) {
         reportedError.current = ''
         setRooms(roomsData)
         setOutside(outsideData)
+        setLastUpdated(new Date())
         setError('')
         setLoading(false)
       })
@@ -128,6 +131,8 @@ export function RoomsProvider({ children }) {
     reportedError.current = ''
     setRooms([])
     setOutside(null)
+    setBuildingName('')
+    setLastUpdated(null)
     setLoading(true)
     setError('')
     setSelectedRoomId(null)
@@ -141,15 +146,31 @@ export function RoomsProvider({ children }) {
   // jest null). Cleanup zatrzymuje interwał i woła reset.
   useEffect(() => {
     if (!userId) return
+    let cancelled = false
     load()
+    // nazwa budynku zmienia się rzadko, więc pobieramy ją raz po zalogowaniu, nie co 10 s
+    api
+      .getBuilding()
+      .then((data) => {
+        if (!cancelled) setBuildingName(data.name)
+      })
+      .catch(() => {}) // bez nazwy nagłówek po prostu jej nie pokazuje
     const timer = setInterval(() => {
       if (!document.hidden) load()
     }, REFRESH_MS)
     return () => {
+      cancelled = true
       clearInterval(timer)
       reset()
     }
   }, [userId, load, reset])
+
+  // Błąd leci dalej do wywołującego (Ustawienia pokazują go w toaście).
+  const renameBuilding = useCallback(async (name) => {
+    const data = await api.renameBuilding(name)
+    setBuildingName(data.name)
+    return data
+  }, [])
 
   // Błąd leci dalej do wywołującego (RoomDetail pokazuje go w toaście).
   const saveRoom = useCallback(async (id, changes) => {
@@ -196,6 +217,9 @@ export function RoomsProvider({ children }) {
     () => ({
       rooms,
       outside,
+      buildingName,
+      renameBuilding,
+      lastUpdated,
       loading,
       error,
       reload: load,
@@ -214,6 +238,9 @@ export function RoomsProvider({ children }) {
     [
       rooms,
       outside,
+      buildingName,
+      renameBuilding,
+      lastUpdated,
       loading,
       error,
       load,

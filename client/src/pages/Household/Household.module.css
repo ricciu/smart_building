@@ -1,6 +1,8 @@
+/* minmax(0, 1fr), a nie samo 1fr: inaczej kolumna rozciąga się do najszerszej zawartości
+   (np. długiej linii w formularzu) i strona przewija się poziomo */
 .content {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
   padding: var(--space-4);
 }
@@ -99,9 +101,33 @@
   }
 }
 
+/* puste miejsce w panelu, dopóki nie wybrano konta */
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-neutral-border);
+  border-radius: var(--radius);
+}
+
+.placeholderTitle {
+  font-weight: var(--weight-semibold);
+}
+
 @media (min-width: 1100px) {
   .content {
     grid-template-columns: minmax(0, 1fr) 460px;
     align-items: start;
+  }
+
+  /* formularz uprawnień jest długi: panel przewija się sam i zostaje na ekranie przy przewijaniu listy */
+  .aside {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100dvh - var(--space-4) - var(--alerts-clearance));
+    overflow-y: auto;
+    border-radius: var(--radius);
   }
 }
