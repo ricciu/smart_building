@@ -1,8 +1,9 @@
 import styles from './Button.module.css'
 
-function Button({ variant = 'primary', children, ...props }) {
+// `className` jest dopisywane do bazowego stylu (nie zastępuje go), np. do ustawienia marginesu.
+function Button({ variant = 'primary', className = '', children, ...props }) {
   return (
-    <button className={styles.button} data-variant={variant} {...props}>
+    <button className={`${styles.button} ${className}`.trim()} data-variant={variant} {...props}>
       {children}
     </button>
   )

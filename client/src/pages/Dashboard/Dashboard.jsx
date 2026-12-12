@@ -1,30 +1,36 @@
+import { useState } from 'react'
 import Header from '../../components/Header/Header'
 import StatCard from '../../components/StatCard/StatCard'
 import RoomCard from '../../components/RoomCard/RoomCard'
 import RoomDetail from '../../components/RoomDetail/RoomDetail'
 import BottomSheet from '../../components/BottomSheet/BottomSheet'
 import Legend from '../../components/Legend/Legend'
-import { useToast } from '../../components/Toast/useToast'
-import { api } from '../../api/client'
+import RenameHint from '../../components/RenameHint/RenameHint'
 import { useAuth } from '../../auth/useAuth'
 import { useRooms } from '../../data/useRooms'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { plural } from '../../utils/plural'
 import cloudSun from '../../assets/icons/cloud-sun.svg'
 import droplet from '../../assets/icons/droplet.svg'
 import thermometer from '../../assets/icons/thermometer.svg'
 import bell from '../../assets/icons/bell.svg'
+import refreshIcon from '../../assets/icons/refresh.svg'
 import styles from './Dashboard.module.css'
 
 // Od tej szerokości RoomDetail jest panelem obok listy; poniżej otwiera się w arkuszu.
 // Musi zgadzać się z media query w Dashboard.module.css.
 const WIDE_QUERY = '(min-width: 1100px)'
 
+// Podpowiedź o nazwach pokoi znika na stałe po kliknięciu "Ukryj".
+const HINT_KEY = 'sb_rename_hint_dismissed'
+const DEFAULT_ROOM_NAME = /^Pokój \d+$/
+
 function Dashboard() {
   const { user } = useAuth()
-  const toast = useToast()
   const {
     rooms,
     outside,
+    lastUpdated,
     loading,
     error,
     reload,
@@ -36,16 +42,22 @@ function Dashboard() {
     closeRoomSheet,
   } = useRooms()
   const wide = useMediaQuery(WIDE_QUERY)
+  const [refreshing, setRefreshing] = useState(false)
+  const [hintDismissed, setHintDismissed] = useState(() => localStorage.getItem(HINT_KEY) === '1')
 
-  async function handleReset() {
-    if (!window.confirm('Czy na pewno? Stan budynku wróci do początkowego.')) return
+  async function handleRefresh() {
+    if (refreshing) return
+    setRefreshing(true)
     try {
-      await api.resetRooms()
       await reload()
-      toast.success('Przywrócono stan początkowy budynku')
-    } catch (err) {
-      toast.error(err.message)
+    } finally {
+      setRefreshing(false)
     }
+  }
+
+  function dismissHint() {
+    localStorage.setItem(HINT_KEY, '1')
+    setHintDismissed(true)
   }
 
   // Brak wybranego (albo zniknął z listy) pokoju: na szerokim ekranie pierwszy z listy,
@@ -58,6 +70,11 @@ function Dashboard() {
   const avgTemp = rooms.length
     ? (rooms.reduce((sum, room) => sum + Number(room.temperature), 0) / rooms.length).toFixed(1)
     : '–'
+  const showRenameHint =
+    user.role === 'admin' &&
+    !hintDismissed &&
+    rooms.length > 0 &&
+    rooms.every((room) => DEFAULT_ROOM_NAME.test(room.name))
 
   function handleCardClick(roomId) {
     selectRoom(roomId)
@@ -72,10 +89,12 @@ function Dashboard() {
 
   return (
     <div>
-      <Header onRefresh={reload} onReset={user.role === 'admin' ? handleReset : undefined} />
+      <Header />
       <div className={styles.content}>
         <main className={styles.main}>
-          <section className={styles.kpi}>
+          {showRenameHint && <RenameHint onDismiss={dismissHint} />}
+
+          <section className={styles.kpi} aria-label="Podsumowanie budynku">
             <StatCard
               icon={cloudSun}
               label="Temperatura zewnętrzna"
@@ -92,11 +111,34 @@ function Dashboard() {
 
           <section>
             <div className={styles.sectionHead}>
-              <div>
-                <h2 className={styles.sectionTitle}>
-                  {user.role === 'admin' ? 'Pomieszczenia' : 'Moje pomieszczenia'}
-                </h2>
-                <p className={styles.sectionSub}>{rooms.length} pomieszczeń</p>
+              <div className={styles.sectionTitleRow}>
+                <div>
+                  <h2 className={styles.sectionTitle}>
+                    {user.role === 'admin' ? 'Pomieszczenia' : 'Moje pomieszczenia'}
+                  </h2>
+                  <p className={styles.sectionSub}>
+                    {rooms.length} {plural(rooms.length, 'pomieszczenie', 'pomieszczenia', 'pomieszczeń')}
+                  </p>
+                </div>
+                {/* dane i tak odświeżają się same co 10 s; przycisk jest tylko "na życzenie" */}
+                <div className={styles.refresh}>
+                  {lastUpdated && (
+                    <span className={styles.updated}>
+                      <span className={styles.updatedLabel}>Zaktualizowano </span>
+                      {lastUpdated.toLocaleTimeString('pl-PL')}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.refreshButton}
+                    data-busy={refreshing}
+                    aria-label="Odśwież dane"
+                    title="Odśwież dane"
+                    onClick={handleRefresh}
+                  >
+                    <img src={refreshIcon} alt="" width="20" height="20" className={styles.refreshIcon} />
+                  </button>
+                </div>
               </div>
               <Legend />
             </div>
@@ -118,7 +160,7 @@ function Dashboard() {
         </main>
 
         {wide && (
-          <aside>
+          <aside className={styles.aside}>
             {selected && <RoomDetail key={selected.id} room={selected} onSave={handleSave} />}
           </aside>
         )}

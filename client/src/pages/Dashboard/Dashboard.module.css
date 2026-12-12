@@ -1,21 +1,31 @@
 .content {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
   padding: var(--space-4);
 }
 
+/* Kontener dla kafelków KPI: układ zależy od szerokości kolumny z treścią, a nie okna
+   (przy panelu bocznym ta sama szerokość okna daje węższą kolumnę niż bez niego). */
 .main {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
   min-width: 0;
+  container-type: inline-size;
 }
 
+/* zawsze 2×2 albo 4 w rzędzie, nigdy 3+1 z osieroconym kafelkiem */
 .kpi {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
+}
+
+@container (min-width: 980px) {
+  .kpi {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .rooms {
@@ -35,19 +45,14 @@
   color: var(--color-text-secondary);
 }
 
-.side {
-  padding: var(--space-6);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.sideTitle {
-  font-size: var(--font-xl);
-  font-weight: var(--weight-semibold);
-}
-
+/* tytuł z licznikiem i odświeżaniem w jednym wierszu, legenda pod spodem */
 .sectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionTitleRow {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -55,11 +60,79 @@
   gap: var(--space-3);
 }
 
+.refresh {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.updated {
+  font-size: var(--font-sm);
+  color: var(--color-text-secondary);
+}
+
+.refreshButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--color-neutral);
+  border: 1px solid var(--color-neutral-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.refreshButton:hover {
+  box-shadow: inset 0 0 0 999px rgba(127, 127, 127, 0.16);
+}
+
+.refreshButton:focus-visible {
+  outline: 2px solid var(--color-selected-border);
+  outline-offset: 2px;
+}
+
+.refreshIcon {
+  filter: var(--icon-filter);
+}
+
+.refreshButton[data-busy='true'] .refreshIcon {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refreshButton[data-busy='true'] .refreshIcon {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
 /* telefon: dokładnie dwie kolumny kafelków (kafelek jest wtedy zwarty, patrz RoomCard) */
 @media (max-width: 767px) {
   .rooms {
     grid-template-columns: repeat(2, 1fr);
     gap: var(--space-3);
+  }
+
+  .kpi {
+    gap: var(--space-3);
+  }
+
+  /* przy samej godzinie obok ikony odświeżania mieści się to w jednym wierszu z tytułem */
+  .sectionTitleRow {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .updatedLabel {
+    display: none;
   }
 }
 
@@ -70,10 +143,18 @@
   }
 }
 
-/* komputer: panel boczny obok listy pokoi */
+/* komputer: panel boczny obok listy pokoi; zostaje na ekranie podczas przewijania listy */
 @media (min-width: 1100px) {
   .content {
     grid-template-columns: minmax(0, 1fr) 400px;
     align-items: start;
+  }
+
+  .aside {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100dvh - var(--space-4) - var(--alerts-clearance));
+    overflow-y: auto;
+    border-radius: var(--radius);
   }
 }

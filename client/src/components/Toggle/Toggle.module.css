@@ -15,10 +15,18 @@
   cursor: pointer;
 }
 
+/* niewidoczna strefa dotyku: przełącznik jest wizualnie 44×24, ale łatwo w niego trafić palcem
+   (pseudoelement należy do <label>, więc kliknięcie w niego też przełącza) */
+.toggle::before {
+  content: '';
+  position: absolute;
+  inset: -10px -6px;
+}
+
 .track {
   position: absolute;
   inset: 0;
-  background: var(--color-text-muted);
+  background: var(--color-control-off);
   border-radius: 12px;
   transition: background 0.15s;
 }

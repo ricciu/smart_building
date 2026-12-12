@@ -34,3 +34,14 @@
   font-size: var(--font-xl);
   font-weight: var(--weight-semibold);
 }
+
+/* telefon: dwie kolumny kafelków, więc zamiast ikony oddajemy miejsce na podpis i wartość */
+@media (max-width: 767px) {
+  .card {
+    padding: var(--space-3);
+  }
+
+  .iconBox {
+    display: none;
+  }
+}

@@ -1,53 +1,104 @@
-import Button from '../Button/Button'
-import building from '../../assets/icons/building.svg'
-import styles from './Header.module.css'
-import { useAuth } from '../../auth/useAuth'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { useState } from 'react'
+import Button from '../Button/Button'
+import AlertsButton from '../AlertsButton/AlertsButton'
 import ThemeToggle from '../ThemeToggle/ThemeToggle'
-function Header({ onRefresh, onReset }) {
+import building from '../../assets/icons/building.svg'
+import { useAuth } from '../../auth/useAuth'
+import { useRooms } from '../../data/useRooms'
+import styles from './Header.module.css'
+
+const ROLE_LABEL = { admin: 'Administrator', user: 'Użytkownik' }
+
+function Header() {
   const { user, logout } = useAuth()
-  const linkClass = ({ isActive }) =>
-    isActive ? `${styles.link} ${styles.active}` : styles.link
+  const { buildingName } = useRooms()
   const [menuOpen, setMenuOpen] = useState(false)
+  const headerRef = useRef(null)
+  const burgerRef = useRef(null)
+
+  const roleLabel = ROLE_LABEL[user.role] ?? ROLE_LABEL.user
+  // konto o nazwie "Administrator" nie musi być podpisane rolą "Administrator" drugi raz
+  const who =
+    user.displayName.trim().toLowerCase() === roleLabel.toLowerCase()
+      ? roleLabel
+      : `${user.displayName} · ${roleLabel}`
+
+  const linkClass = ({ isActive }) => (isActive ? `${styles.link} ${styles.active}` : styles.link)
+
+  // Menu na telefonie zamyka Escape (z powrotem na przycisk menu) i kliknięcie poza nagłówkiem.
+  useEffect(() => {
+    if (!menuOpen) return
+    function onKeyDown(e) {
+      if (e.key !== 'Escape') return
+      setMenuOpen(false)
+      burgerRef.current?.focus()
+    }
+    function onPointerDown(e) {
+      if (!headerRef.current?.contains(e.target)) setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [menuOpen])
+
   return (
-    <header className={styles.header} data-open={menuOpen}>
+    <header ref={headerRef} className={styles.header} data-open={menuOpen}>
       <div className={styles.brand}>
         <div className={styles.logo}>
           <img src={building} alt="" width="20" height="20" />
         </div>
-        <div>
+        <div className={styles.brandText}>
           <h1 className={styles.title}>Smart Building</h1>
-          <p className={styles.subtitle}>Student 123 Building · 10 pomieszczeń</p>
+          {buildingName && <p className={styles.subtitle}>{buildingName}</p>}
         </div>
       </div>
-      <nav id="main-nav" className={styles.nav} onClick={() => setMenuOpen(false)}>
-  <NavLink to="/" end className={linkClass}>Panel</NavLink>
-  {user.role === 'admin' && (
-    <>
-      <NavLink to="/household" className={linkClass}>Domownicy</NavLink>
-      <NavLink to="/settings" className={linkClass}>Ustawienia</NavLink>
-    </>
-  )}
-</nav>
 
-      <div className={styles.actions}>
-        <span className={styles.who}>
-          {user.displayName} · {user.role === 'admin' ? 'Administrator' : 'Użytkownik'}
-        </span>
-        {onRefresh && <Button onClick={onRefresh}>Odśwież dane</Button>}
-        {onReset && <Button variant="neutral" onClick={onReset}>Reset</Button>}
-        <Button variant="neutral" onClick={logout}>Wyloguj</Button>
+      {/* na komputerze menu jest "przezroczyste" (display: contents), na telefonie to rozwijany panel */}
+      <div id="header-menu" className={styles.menu}>
+        <nav className={styles.nav} aria-label="Główna nawigacja" onClick={() => setMenuOpen(false)}>
+          <NavLink to="/" end className={linkClass}>
+            Panel
+          </NavLink>
+          {user.role === 'admin' && (
+            <>
+              <NavLink to="/household" className={linkClass}>
+                Domownicy
+              </NavLink>
+              <NavLink to="/settings" className={linkClass}>
+                Ustawienia
+              </NavLink>
+            </>
+          )}
+        </nav>
+
+        <div className={styles.account}>
+          <span className={styles.who}>{who}</span>
+          <Button variant="neutral" onClick={logout}>
+            Wyloguj
+          </Button>
+        </div>
+
+        {/* motyw na telefonie mieszka w menu; na komputerze jest przycisk w .tools */}
+        <div className={styles.menuTheme}>
+          <span>Motyw</span>
+          <ThemeToggle />
+        </div>
       </div>
 
       <div className={styles.tools}>
-        <ThemeToggle />
+        <AlertsButton variant="inline" />
+        <ThemeToggle className={styles.themeDesktop} />
         <button
+          ref={burgerRef}
           type="button"
           className={styles.burger}
-          aria-label="Menu"
+          aria-label={menuOpen ? 'Zamknij menu' : 'Otwórz menu'}
           aria-expanded={menuOpen}
-          aria-controls="main-nav"
+          aria-controls="header-menu"
           onClick={() => setMenuOpen((open) => !open)}
         >
           <span />

@@ -50,8 +50,7 @@
   font-weight: var(--weight-semibold);
 }
 
-.hint,
-.demo {
+.hint {
   font-size: var(--font-sm);
   color: var(--color-text-secondary);
 }
@@ -83,6 +82,69 @@
   outline-offset: 1px;
 }
 
+.passwordWrap {
+  position: relative;
+  display: flex;
+}
+
+.passwordWrap input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 76px; /* miejsce na przycisk "Pokaż" */
+}
+
+/* tekstowy przycisk w polu hasła: pełna wysokość pola, więc łatwo w niego trafić */
+.reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 var(--space-3);
+  background: none;
+  border: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font: inherit;
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reveal:focus-visible {
+  outline: 2px solid var(--color-selected-border);
+  outline-offset: -2px;
+}
+
+.help {
+  font-size: var(--font-sm);
+  color: var(--color-text-secondary);
+}
+
+.help summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.help summary:focus-visible {
+  outline: 2px solid var(--color-selected-border);
+  outline-offset: 2px;
+}
+
+.helpList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.helpList strong {
+  color: var(--color-text);
+}
+
 .error {
   padding: var(--space-3);
   background: var(--color-critical-bg);
@@ -92,6 +154,6 @@
   font-size: var(--font-sm);
 }
 
-.form button {
+.form button[type='submit'] {
   width: 100%;
 }

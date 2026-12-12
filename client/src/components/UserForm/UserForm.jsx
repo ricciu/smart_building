@@ -1,10 +1,31 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import Button from '../Button/Button'
 import { useToast } from '../Toast/useToast'
 import { DEVICE_LABELS, DEVICE_KEYS } from './deviceLabels'
 import styles from './UserForm.module.css'
 
-function UserForm({ user, rooms, isSelf, onSave, onCancel }) {
+// Tryb dostępu do jednego pomieszczenia. Zapisujemy go jawnie (a nie wyprowadzamy z liczby
+// zaznaczonych urządzeń), żeby odznaczenie ostatniego urządzenia nie zwijało listy pod palcem.
+const ACCESS_MODES = [
+  { value: 'none', label: 'Brak dostępu' },
+  { value: 'view', label: 'Tylko podgląd' },
+  { value: 'control', label: 'Sterowanie' },
+]
+
+function getInitialPerms(user) {
+  const map = {}
+  if (Array.isArray(user?.rooms)) {
+    user.rooms.forEach((r) => {
+      map[r.roomId] = { mode: r.devices.length > 0 ? 'control' : 'view', devices: r.devices }
+    })
+  }
+  return map
+}
+
+// `embedded`: formularz leży w arkuszu (BottomSheet), który ma własną ramkę i tytuł,
+// więc pomijamy tu ramkę karty i powtórzony nagłówek.
+function UserForm({ user, rooms, isSelf, onSave, onCancel, embedded = false }) {
+  const uid = useId()
   const isNew = !user
   const [form, setForm] = useState(() => ({
     displayName: user?.displayName ?? '',
@@ -12,28 +33,39 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel }) {
     password: '',
     role: user?.role ?? 'user',
   }))
-  const [perms, setPerms] = useState(() => {
-    const map = {}
-    if (Array.isArray(user?.rooms)) {
-      user.rooms.forEach((r) => {
-        map[r.roomId] = { access: true, devices: r.devices }
-      })
-    }
-    return map
-  })
+  const [perms, setPerms] = useState(() => getInitialPerms(user))
   const toast = useToast()
   const [busy, setBusy] = useState(false)
 
   const setField = (field, value) => setForm({ ...form, [field]: value })
+  const modeOf = (roomId) => perms[roomId]?.mode ?? 'none'
 
-  function toggleAccess(roomId, checked) {
-    setPerms({ ...perms, [roomId]: { access: checked, devices: perms[roomId]?.devices ?? [] } })
+  function setMode(roomId, mode) {
+    setPerms((prev) => {
+      const current = prev[roomId]?.devices ?? []
+      // pierwsze przejście na "Sterowanie" zaznacza wszystkie urządzenia (łatwiej odznaczyć niż zaznaczyć pięć)
+      const devices = mode === 'control' ? (current.length > 0 ? current : DEVICE_KEYS) : []
+      return { ...prev, [roomId]: { mode, devices } }
+    })
   }
 
   function toggleDevice(roomId, device, checked) {
-    const current = perms[roomId]?.devices ?? []
-    const devices = checked ? [...current, device] : current.filter((d) => d !== device)
-    setPerms({ ...perms, [roomId]: { access: true, devices } })
+    setPerms((prev) => {
+      const current = prev[roomId]?.devices ?? []
+      const devices = checked ? [...current, device] : current.filter((d) => d !== device)
+      return { ...prev, [roomId]: { mode: 'control', devices } }
+    })
+  }
+
+  // skróty: ten sam tryb dla wszystkich pomieszczeń naraz
+  function applyPreset(mode) {
+    const next = {}
+    if (mode !== 'none') {
+      rooms.forEach((room) => {
+        next[room.id] = { mode, devices: mode === 'control' ? DEVICE_KEYS : [] }
+      })
+    }
+    setPerms(next)
   }
 
   async function run(payload, okText) {
@@ -58,8 +90,11 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel }) {
         form.role === 'admin'
           ? 'all'
           : rooms
-              .filter((room) => perms[room.id]?.access)
-              .map((room) => ({ roomId: room.id, devices: perms[room.id].devices })),
+              .filter((room) => modeOf(room.id) !== 'none')
+              .map((room) => ({
+                roomId: room.id,
+                devices: modeOf(room.id) === 'control' ? perms[room.id].devices : [],
+              })),
     }
     if (isNew) {
       payload.login = form.login.trim()
@@ -71,8 +106,8 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel }) {
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
-      <h2 className={styles.title}>{isNew ? 'Nowy domownik' : 'Edytuj konto'}</h2>
+    <form className={styles.form} data-embedded={embedded} onSubmit={handleSubmit}>
+      {!embedded && <h2 className={styles.title}>{isNew ? 'Nowy domownik' : 'Edytuj konto'}</h2>}
 
       <label className={styles.field}>
         Nazwa wyświetlana
@@ -110,8 +145,8 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel }) {
       <label className={styles.field}>
         Rola
         <select value={form.role} onChange={(e) => setField('role', e.target.value)}>
-          <option value="user">Użytkownik (przegląd i sterowanie według uprawnień)</option>
-          <option value="admin">Administrator (zarządzanie budynkiem i kontami)</option>
+          <option value="user">Użytkownik</option>
+          <option value="admin">Administrator</option>
         </select>
       </label>
 
@@ -123,41 +158,70 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel }) {
         <fieldset className={styles.perms}>
           <legend>Dostęp do pomieszczeń</legend>
           <p className={styles.note}>
-            Zaznacz pomieszczenie, a potem urządzenia, którymi ta osoba może sterować. Bez
-            zaznaczonych urządzeń ma tylko podgląd.
+            Dla każdego pomieszczenia wybierz: brak dostępu, sam podgląd albo sterowanie wskazanymi
+            urządzeniami.
           </p>
+
+          <div className={styles.presets} role="group" aria-label="Skróty uprawnień">
+            <Button type="button" variant="neutral" onClick={() => applyPreset('control')}>
+              Wszystko: sterowanie
+            </Button>
+            <Button type="button" variant="neutral" onClick={() => applyPreset('view')}>
+              Wszystko: podgląd
+            </Button>
+            <Button type="button" variant="neutral" onClick={() => applyPreset('none')}>
+              Wyczyść
+            </Button>
+          </div>
+
           {rooms.map((room) => {
-            const entry = perms[room.id]
-            const access = Boolean(entry?.access)
+            const mode = modeOf(room.id)
+            const selectId = `${uid}-access-${room.id}`
             return (
               <div key={room.id} className={styles.roomRow}>
-                <label className={styles.roomName}>
-                  <input
-                    type="checkbox"
-                    checked={access}
-                    onChange={(e) => toggleAccess(room.id, e.target.checked)}
-                  />
-                  {room.name}
-                </label>
-                <div className={styles.devices}>
-                  {DEVICE_KEYS.map((device) => (
-                    <label key={device} className={styles.device}>
-                      <input
-                        type="checkbox"
-                        disabled={!access}
-                        checked={access && entry.devices.includes(device)}
-                        onChange={(e) => toggleDevice(room.id, device, e.target.checked)}
-                      />
-                      {DEVICE_LABELS[device]}
-                    </label>
-                  ))}
+                <div className={styles.roomHead}>
+                  <label className={styles.roomName} htmlFor={selectId}>
+                    {room.name} <span className={styles.floor}>· {room.floor}</span>
+                  </label>
+                  <select
+                    id={selectId}
+                    className={styles.access}
+                    value={mode}
+                    onChange={(e) => setMode(room.id, e.target.value)}
+                  >
+                    {ACCESS_MODES.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
+                {mode === 'control' && (
+                  <>
+                    <div className={styles.devices} role="group" aria-label={`Urządzenia: ${room.name}`}>
+                      {DEVICE_KEYS.map((device) => (
+                        <label key={device} className={styles.device}>
+                          <input
+                            type="checkbox"
+                            checked={perms[room.id].devices.includes(device)}
+                            onChange={(e) => toggleDevice(room.id, device, e.target.checked)}
+                          />
+                          {DEVICE_LABELS[device]}
+                        </label>
+                      ))}
+                    </div>
+                    {perms[room.id].devices.length === 0 && (
+                      <p className={styles.note}>Bez zaznaczonych urządzeń ta osoba ma tylko podgląd.</p>
+                    )}
+                  </>
+                )}
               </div>
             )
           })}
         </fieldset>
       )}
 
+      {/* Przyciski zostają na dole widocznego obszaru (sticky), więc "Zapisz" nie ucieka pod długą listą. */}
       <div className={styles.actions}>
         {!isNew && (
           <Button
@@ -171,9 +235,12 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel }) {
             {user.blocked ? 'Odblokuj konto' : 'Zablokuj konto'}
           </Button>
         )}
-        <Button type="button" variant="neutral" onClick={onCancel}>
-          Zamknij
-        </Button>
+        {/* w arkuszu zamyka go już "×" w nagłówku, więc drugi przycisk tylko zabierałby miejsce */}
+        {!embedded && (
+          <Button type="button" variant="neutral" onClick={onCancel}>
+            Zamknij
+          </Button>
+        )}
         <Button type="submit" disabled={busy}>
           {isNew ? 'Dodaj konto' : 'Zapisz'}
         </Button>

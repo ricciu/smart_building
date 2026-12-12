@@ -24,14 +24,17 @@ export const api = {
     request('/auth/login', { method: 'POST', body: JSON.stringify({ login, password }) }),
   me: () => request('/auth/me'),
   getRooms: () => request('/rooms'),
+  getOutside: () => request('/rooms/outside'),
   updateRoom: (id, changes) =>
     request(`/rooms/${id}`, { method: 'PATCH', body: JSON.stringify(changes) }),
-renameRoom: (id, name) =>
+  renameRoom: (id, name) =>
     request(`/rooms/${id}/name`, { method: 'PATCH', body: JSON.stringify({ name }) }),
-    getUsers: () => request('/users'),
+  resetRooms: () => request('/rooms/reset', { method: 'POST' }),
+  getBuilding: () => request('/building'),
+  renameBuilding: (name) =>
+    request('/building/name', { method: 'PATCH', body: JSON.stringify({ name }) }),
+  getUsers: () => request('/users'),
   createUser: (data) => request('/users', { method: 'POST', body: JSON.stringify(data) }),
   updateUser: (id, data) =>
     request(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-    resetRooms: () => request('/rooms/reset', { method: 'POST' }),
-      getOutside: () => request('/rooms/outside'),
 }
