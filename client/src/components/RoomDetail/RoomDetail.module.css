@@ -75,9 +75,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.note,
+.lock,
 .level {
   font-size: var(--font-sm);
+  font-weight: var(--weight-regular);
   color: var(--color-text-secondary);
 }
 
@@ -224,6 +225,14 @@
   font-size: var(--font-sm);
   font-weight: var(--weight-semibold);
   color: var(--color-warning-text);
+}
+
+/* lista alertów w oknie potwierdzenia */
+.warnings {
+  margin: 0;
+  padding-left: var(--space-4);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
 }
 
 .actions {

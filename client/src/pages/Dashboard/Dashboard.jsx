@@ -71,8 +71,8 @@ function Dashboard() {
   }
 
   // Błąd zapisu leci dalej do RoomDetail (toast), więc arkusz zamyka się tylko po sukcesie.
-  async function handleSave(changes) {
-    await saveRoom(selected.id, changes)
+  async function handleSave(changes, options) {
+    await saveRoom(selected.id, changes, options)
     if (!wide) closeRoomSheet()
   }
 

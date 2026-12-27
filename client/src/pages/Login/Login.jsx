@@ -7,7 +7,7 @@ import building from '../../assets/icons/building.svg'
 import styles from './Login.module.css'
 
 function Login() {
-  const { login } = useAuth()
+  const { login, logoutReason } = useAuth()
   const navigate = useNavigate()
   const uid = useId()
   const [loginName, setLoginName] = useState('')
@@ -45,6 +45,12 @@ function Login() {
         <p className={styles.hint}>
           Zaloguj się, aby sprawdzić warunki i sterować pomieszczeniami.
         </p>
+
+        {logoutReason && (
+          <p className={styles.notice} role="status">
+            {logoutReason}
+          </p>
+        )}
 
         <form className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.field}>

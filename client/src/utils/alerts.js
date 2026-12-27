@@ -31,7 +31,7 @@ export function getAlertReasons(room) {
     reasons.push({ code: 'heating-ac', level: 'alarm', label: text, short: 'Grzeje i chłodzi naraz', text })
   }
   if (isWindowOpen(room) && (heating || ac)) {
-    const label = `Okno otwarte przy włączonym ${heating ? 'ogrzewaniu' : 'klimatyzacji'}`
+    const label = `Okno otwarte przy ${heating ? 'włączonym ogrzewaniu' : 'włączonej klimatyzacji'}`
     const short = `Okno otwarte, ${heating ? 'grzeje' : 'chłodzi'}`
     reasons.push({ code: heating ? 'window-heating' : 'window-ac', level: 'warning', label, short, text: label })
   }

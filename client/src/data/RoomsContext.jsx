@@ -178,7 +178,8 @@ export function RoomsProvider({ children }) {
   }, [])
 
   // Błąd leci dalej do wywołującego (RoomDetail pokazuje go w toaście).
-  // `quiet`: alerty wynikające z tej zmiany są znane użytkownikowi (naprawa albo jej cofnięcie),
+  // `quiet`: alerty wynikające z tej zmiany są znane użytkownikowi (naprawa, jej cofnięcie albo
+  // zapis potwierdzony mimo ostrzeżenia),
   // więc następne odświeżenie nie zgłasza ich jako nowych.
   const saveRoom = useCallback(async (id, changes, { quiet = false } = {}) => {
     const updated = await api.updateRoom(id, changes)

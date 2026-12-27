@@ -3,10 +3,10 @@ import Button from '../Button/Button'
 import Toggle from '../Toggle/Toggle'
 import Slider from '../Slider/Slider'
 import { DEVICES } from '../DeviceIndicator/devices'
+import ConfirmDialog from '../ConfirmDialog/ConfirmDialog'
 import RemedyButtons from '../RemedyButtons/RemedyButtons'
 import { useToast } from '../Toast/useToast'
 import { useRooms } from '../../data/useRooms'
-import { DEVICE_LABELS, DEVICE_KEYS } from '../UserForm/deviceLabels'
 import { getAlertReasons } from '../../utils/alerts'
 import { formatTemp } from '../../utils/climate'
 import { describeRoom } from '../../utils/rooms'
@@ -36,6 +36,16 @@ const windowText = (value) => (value === 0 ? 'zamknięte' : `otwarte w ${value}%
 // stan z formularza, więc zmienia się od razu, jeszcze przed zapisem. Nazwa stoi obok, stąd pusty alt.
 function DeviceIcon({ type, on }) {
   return <img className={styles.icon} data-on={on} src={DEVICES[type].icon} alt="" width="20" height="20" />
+}
+
+// Nazwa w wierszu; urządzenie, którym użytkownik nie może sterować, ma przy niej dopisek.
+function RowTitle({ children, locked }) {
+  return (
+    <div className={styles.rowTitle}>
+      <p>{children}</p>
+      {locked && <p className={styles.lock}>Brak uprawnień</p>}
+    </div>
+  )
 }
 
 // Temperatura docelowa z przyciskami − i +. `name` w bierniku trafia do nazw przycisków.
@@ -81,6 +91,13 @@ function RoomDetail({ room, onSave, embedded = false }) {
   const subtitle = describeRoom(room)
   const form = { ...base, ...edits }
   const dirty = Object.keys(edits).length > 0
+  // Alerty, które wywoła dopiero ten zapis. Te, które już trwają, nie wymagają pytania.
+  const newReasons = getAlertReasons({
+    ...room,
+    devices: { ...room.devices, heating: form.heatingOn, ac: form.acOn },
+    levels: { ...room.levels, window: form.windowOpen },
+  }).filter((next) => !reasons.some((reason) => reason.code === next.code))
+  const [confirming, setConfirming] = useState(false)
 
   function change(patch) {
     updateDraft(room, (draft) => ({ ...draft, ...patch }))
@@ -105,13 +122,11 @@ function RoomDetail({ room, onSave, embedded = false }) {
 
   const allowed = room.canControl || []
   const can = (device) => allowed.includes(device)
-  const viewOnly = allowed.length === 0
-  const locked = DEVICE_KEYS.filter((device) => !can(device)).map((device) => DEVICE_LABELS[device].toLowerCase())
 
   async function handleSave() {
     setSaving(true)
     try {
-      await onSave({
+      const changes = {
         setpoint: form.setpoint,
         acSetpoint: form.acSetpoint,
         devices: { light: form.lightOn, heating: form.heatingOn, ac: form.acOn },
@@ -121,7 +136,9 @@ function RoomDetail({ room, onSave, embedded = false }) {
           blinds: form.blinds,
           window: form.windowOpen,
         },
-      })
+      }
+      // potwierdzony alert jest już znany, więc nie wyskakuje potem jako nowy
+      await onSave(changes, { quiet: newReasons.length > 0 })
       discard()
       focusForm()
       toast.success(`Zapisano zmiany w: ${room.name}`, { key: TOAST_KEY })
@@ -129,6 +146,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
       toast.error(err.message, { key: TOAST_KEY })
     } finally {
       setSaving(false)
+      setConfirming(false)
     }
   }
 
@@ -155,14 +173,6 @@ function RoomDetail({ room, onSave, embedded = false }) {
         </div>
       )}
 
-      {viewOnly && (
-        <p className={styles.note}>Masz tylko podgląd tego pomieszczenia.</p>
-      )}
-
-      {!viewOnly && locked.length > 0 && (
-        <p className={styles.note}>Bez uprawnień do sterowania: {locked.join(', ')}.</p>
-      )}
-
       <div className={styles.readings}>
         <div>
           <p className={styles.label}>Temperatura</p>
@@ -177,7 +187,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
       <div className={styles.controls}>
         <div className={styles.row}>
           <img className={styles.iconNeutral} src={thermometer} alt="" width="20" height="20" />
-          <p className={styles.rowTitle}>Grzanie do</p>
+          <RowTitle locked={!can('heating')}>Grzanie do</RowTitle>
           <TempStepper
             name="temperaturę grzania"
             value={form.setpoint}
@@ -189,7 +199,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
         <div className={styles.group}>
           <div className={styles.row}>
             <DeviceIcon type="light" on={form.lightOn} />
-            <p className={styles.rowTitle}>Światło</p>
+            <RowTitle locked={!can('light')}>Światło</RowTitle>
             {form.lightOn && <span className={styles.level}>{form.brightness}%</span>}
             <Toggle label="Światło" checked={form.lightOn} disabled={!can('light')} onChange={toggleLight} />
           </div>
@@ -206,7 +216,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
         <div className={styles.group}>
           <div className={styles.row}>
             <DeviceIcon type="heating" on={form.heatingOn} />
-            <p className={styles.rowTitle}>Ogrzewanie</p>
+            <RowTitle locked={!can('heating')}>Ogrzewanie</RowTitle>
             {form.heatingOn && <span className={styles.level}>{form.power}%</span>}
             <Toggle
               label="Ogrzewanie"
@@ -228,7 +238,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
         <div className={styles.group}>
           <div className={styles.row}>
             <DeviceIcon type="ac" on={form.acOn} />
-            <p className={styles.rowTitle}>Klimatyzacja</p>
+            <RowTitle locked={!can('ac')}>Klimatyzacja</RowTitle>
             <Toggle
               label="Klimatyzacja"
               checked={form.acOn}
@@ -252,7 +262,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
         <div className={styles.group}>
           <div className={styles.row}>
             <DeviceIcon type="blinds" on={form.blinds > 0} />
-            <p className={styles.rowTitle}>Rolety</p>
+            <RowTitle locked={!can('blinds')}>Rolety</RowTitle>
             <span className={styles.level}>{blindsText(form.blinds)}</span>
           </div>
           <Slider
@@ -267,7 +277,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
         <div className={styles.group}>
           <div className={styles.row}>
             <DeviceIcon type="window" on={form.windowOpen > 0} />
-            <p className={styles.rowTitle}>Okno</p>
+            <RowTitle locked={!can('window')}>Okno</RowTitle>
             <span className={styles.level}>{windowText(form.windowOpen)}</span>
           </div>
           <Slider
@@ -299,12 +309,34 @@ function RoomDetail({ room, onSave, embedded = false }) {
             >
               Anuluj
             </Button>
-            <Button disabled={saving} onClick={handleSave}>
+            <Button
+              disabled={saving}
+              onClick={newReasons.length > 0 ? () => setConfirming(true) : handleSave}
+            >
               {saving ? 'Zapisywanie…' : 'Zapisz'}
             </Button>
           </div>
         )}
       </div>
+
+      {confirming && (
+        <ConfirmDialog
+          title="Zapisać mimo ostrzeżenia?"
+          confirmLabel="Zapisz mimo to"
+          cancelLabel="Wróć"
+          danger
+          busy={saving}
+          onConfirm={handleSave}
+          onCancel={() => setConfirming(false)}
+        >
+          <p>Ta zmiana wywoła alert w pomieszczeniu {room.name}:</p>
+          <ul className={styles.warnings}>
+            {newReasons.map((reason) => (
+              <li key={reason.code}>{reason.text}</li>
+            ))}
+          </ul>
+        </ConfirmDialog>
+      )}
     </section>
   )
 }
