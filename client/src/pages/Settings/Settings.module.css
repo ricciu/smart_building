@@ -33,7 +33,52 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-6) var(--space-4);
+}
+
+/* ustawianie piętra kilku zaznaczonym pokojom naraz */
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.bulkInfo {
+  font-size: var(--font-sm);
+  color: var(--color-text-secondary);
+}
+
+/* cały napis przełącza pole wyboru, więc łatwo w nie trafić palcem */
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-size: var(--font-sm);
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+.check input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* nazwa, opis i piętro jednego pokoju trzymają się razem */
+.room {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .field {
@@ -44,7 +89,9 @@
   color: var(--color-text-secondary);
 }
 
-.field input {
+.field input,
+.input {
+  min-width: 0;
   padding: 11px 12px;
   background: var(--color-surface);
   border: 1px solid var(--color-neutral-border);
@@ -54,7 +101,13 @@
   font-size: var(--font-md);
 }
 
-.field input:focus-visible {
+.input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+.field input:focus-visible,
+.input:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }

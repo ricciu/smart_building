@@ -46,20 +46,11 @@
   --space-8: 32px;
   --radius: 8px;
 
-  /* nagłówek na szerokim ekranie jest przyklejony; panele boczne zaczynają się pod nim */
+  /* nagłówek od tabletu w górę jest przyklejony; panele boczne zaczynają się pod nim */
   --header-height: 80px;
 
-  /* średnica pływającego dzwonka; toasty odsuwają się od dołu o tyle, żeby go nie zasłaniać */
-  --alerts-button-size: 56px;
-  /* miejsce od dołu okna zajęte przez pływający dzwonek (rozmiar + odstępy) */
-  --alerts-clearance: calc(var(--alerts-button-size) + 2 * var(--space-4));
-
-  --device-light-bg: #FFF4CC;
-  --device-blinds-bg: #DCFCE7;
-  --device-heating-bg: #FFE4D1;
-  --device-ac-bg: #DBEAFE;
-  --device-window-bg: #DCFCE7;
-
+  /* odstęp toastów od dołu okna: nad przyklejoną stopką "Zapisz" w panelu bocznym */
+  --toast-offset: 96px;
 }
 
 :root {
@@ -68,6 +59,7 @@
   /* ikony neutralne (szare/czarne) i ikony kolorowe urządzeń */
   --icon-filter: none;
   --icon-accent-filter: none;
+  --icon-off-filter: grayscale(1); /* ikona wyłączonego urządzenia */
 
   /* przełącznik motywu */
   --theme-toggle-icon: #b45309;
@@ -101,15 +93,11 @@
   --color-on-alarm: #1a0605;
   --color-overlay: rgba(0, 0, 0, 0.65);
 
-  --device-light-bg: #4a3f16;
-  --device-blinds-bg: #163a26;
-  --device-heating-bg: #4a2f1c;
-  --device-ac-bg: #1b3350;
-  --device-window-bg: #163a26;
 
   /* szare ikony odwracamy, kolorowe tylko rozjaśniamy (invert zmieniał niebieski w żółty, zielony w różowy) */
   --icon-filter: invert(1);
   --icon-accent-filter: brightness(1.7);
+  --icon-off-filter: grayscale(1) brightness(1.7);
 
   --theme-toggle-icon: #c7d2fe;
 }

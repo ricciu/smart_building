@@ -192,7 +192,8 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, embedded = false }) {
               <div key={room.id} className={styles.roomRow}>
                 <div className={styles.roomHead}>
                   <label className={styles.roomName} htmlFor={selectId}>
-                    {room.name} <span className={styles.floor}>· {room.floor}</span>
+                    {room.name}{' '}
+                    {room.floor && <span className={styles.floor}>· {room.floor}</span>}
                   </label>
                   <select
                     id={selectId}

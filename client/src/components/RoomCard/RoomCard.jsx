@@ -1,12 +1,13 @@
 import DeviceIndicator from '../DeviceIndicator/DeviceIndicator'
+import ClimateIcon from '../ClimateIcon/ClimateIcon'
 import { getAlertReasons } from '../../utils/alerts'
-import { getClimateLine, isHumidityOutOfRange } from '../../utils/climate'
+import { formatTemp, getClimateLine, isHumidityOutOfRange } from '../../utils/climate'
+import { describeRoom } from '../../utils/rooms'
 import styles from './RoomCard.module.css'
 
 const DEVICE_ORDER = ['light', 'blinds', 'heating', 'ac', 'window']
-const STATUS_LABEL = { warning: 'Uwaga', alarm: 'Alarm' }
 
-// Kafelek ma odpowiadać po jednym spojrzeniu: jaki jest status (plakietka i ramka), co się dzieje
+// Kafelek ma odpowiadać po jednym spojrzeniu: jaki jest status (ramka, a przy alarmie też plakietka), co się dzieje
 // (przy alercie jego przyczyna, w normie jedna linia z getClimateLine) i co jest włączone.
 // Pokazujemy tylko to, co wymaga uwagi: wyłączone urządzenia i wilgotność w normie nie zajmują miejsca.
 // `showFloor`: piętro jest potrzebne tylko tam, gdzie nie mówi o nim nagłówek grupy.
@@ -14,6 +15,7 @@ function RoomCard({
   id,
   name,
   floor,
+  description,
   temperature,
   setpoint,
   humidity,
@@ -28,6 +30,7 @@ function RoomCard({
   const reasons = getAlertReasons({ temperature, devices })
   const climate = reasons.length === 0 && getClimateLine({ temperature, setpoint, devices })
   const activeDevices = DEVICE_ORDER.filter((type) => devices[type])
+  const subtitle = describeRoom({ floor: showFloor ? floor : '', description })
   const viewOnly = canControl?.length === 0
 
   return (
@@ -43,23 +46,19 @@ function RoomCard({
       <div className={styles.top}>
         <div>
           <p className={styles.name}>{name}</p>
-          {showFloor && <p className={styles.floor}>{floor}</p>}
+          {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
         </div>
-        {status !== 'ok' && (
-          <span className={styles.badge} data-status={status}>
-            {STATUS_LABEL[status]}
-          </span>
-        )}
+        {status === 'alarm' && <span className={styles.badge}>Alarm</span>}
       </div>
 
-      <p className={styles.temp}>{temperature}°C</p>
+      <p className={styles.temp}>{formatTemp(temperature)}</p>
 
       {reasons.length > 0 && (
         <p className={styles.reason}>{reasons.map((reason) => reason.short).join(', ')}</p>
       )}
       {climate && (
         <p className={styles.climate} data-tone={climate.tone}>
-          <span aria-hidden="true">{climate.arrow}</span>
+          {climate.icon && <ClimateIcon name={climate.icon} />}
           {climate.text}
         </p>
       )}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import Button from '../Button/Button'
 import AlertsButton from '../AlertsButton/AlertsButton'
 import ConnectionBanner from '../ConnectionBanner/ConnectionBanner'
@@ -49,7 +49,7 @@ function Header() {
   return (
     <>
       <header ref={headerRef} className={styles.header} data-open={menuOpen}>
-        <div className={styles.brand}>
+        <Link to="/" className={styles.brand} title="Panel główny" onClick={() => setMenuOpen(false)}>
           <div className={styles.logo}>
             <img src={building} alt="" width="20" height="20" />
           </div>
@@ -57,7 +57,7 @@ function Header() {
             <h1 className={styles.title}>Smart Building</h1>
             {buildingName && <p className={styles.subtitle}>{buildingName}</p>}
           </div>
-        </div>
+        </Link>
 
         {/* na komputerze menu jest "przezroczyste" (display: contents), na telefonie i tablecie to rozwijany panel */}
         <div id="header-menu" className={styles.menu}>
@@ -92,7 +92,7 @@ function Header() {
         </div>
 
         <div className={styles.tools}>
-          <AlertsButton variant="inline" />
+          <AlertsButton />
           <ThemeToggle className={styles.themeDesktop} />
           <button
             ref={burgerRef}

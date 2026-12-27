@@ -1,0 +1,7 @@
+node_modules/
+
+# sekrety; wzór bez wartości jest w .env.example
+.env
+
+# dane zapisywane przez serwer: konta ze skrótami haseł, nazwy i opisy pokoi
+storage/

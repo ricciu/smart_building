@@ -1,13 +1,14 @@
 import { Router } from 'express'
 import { authenticate, requireRole } from '../middleware/auth.js'
-import { building } from '../data/building.js'
+import { getBuildingName, setBuildingName } from '../data/building.js'
+import { FLOORS } from '../data/roomInfo.js'
 
 const router = Router()
 
 router.use(authenticate)
 
 router.get('/', (req, res) => {
-  res.json({ name: building.name })
+  res.json({ name: getBuildingName(), floors: FLOORS })
 })
 
 router.patch('/name', requireRole('admin'), (req, res) => {
@@ -15,8 +16,8 @@ router.patch('/name', requireRole('admin'), (req, res) => {
   if (name.length < 1 || name.length > 40) {
     return res.status(400).json({ message: 'Nazwa budynku musi mieć od 1 do 40 znaków' })
   }
-  building.name = name
-  res.json({ name: building.name })
+  setBuildingName(name)
+  res.json({ name: getBuildingName() })
 })
 
 export default router

@@ -36,8 +36,8 @@ export const api = {
   getOutside: () => request('/rooms/outside'),
   updateRoom: (id, changes) =>
     request(`/rooms/${id}`, { method: 'PATCH', body: JSON.stringify(changes) }),
-  renameRoom: (id, name) =>
-    request(`/rooms/${id}/name`, { method: 'PATCH', body: JSON.stringify({ name }) }),
+  updateRoomInfo: (id, info) =>
+    request(`/rooms/${id}/info`, { method: 'PATCH', body: JSON.stringify(info) }),
   resetRooms: () => request('/rooms/reset', { method: 'POST' }),
   getBuilding: () => request('/building'),
   renameBuilding: (name) =>

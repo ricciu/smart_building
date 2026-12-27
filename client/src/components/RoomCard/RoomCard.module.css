@@ -35,21 +35,24 @@
   background: var(--color-selected-bg);
 }
 
+/* przy długiej nazwie plakietka schodzi pod nią, zamiast ściskać ją w wąską kolumnę */
 .top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--space-2);
 }
 
 .name  { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
-.floor { font-size: var(--font-sm); color: var(--color-text-secondary); }
+.subtitle { overflow-wrap: anywhere; font-size: var(--font-sm); color: var(--color-text-secondary); }
 
 .temp {
   margin-top: var(--space-1);
   font-size: var(--font-2xl);
   font-weight: var(--weight-semibold);
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 /* najważniejsza linia kafelka: przyczyna alertu albo co się dzieje z temperaturą */
@@ -61,7 +64,7 @@
 
 .climate {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-1);
   font-weight: var(--weight-semibold);
   color: var(--color-text);
@@ -71,7 +74,7 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-1) var(--space-3);
   margin-top: var(--space-1);
 }
 
@@ -107,12 +110,6 @@
   border-radius: var(--radius);
   font-size: var(--font-sm);
   font-weight: var(--weight-semibold);
-}
-.badge[data-status='warning'] {
-  background: var(--color-warning-bg);
-  color: var(--color-warning-text);
-}
-.badge[data-status='alarm'] {
   background: var(--color-alarm);
   color: var(--color-on-alarm);
 }
@@ -124,9 +121,7 @@
     padding: var(--space-3);
   }
 
-  /* plakietka statusu ma się mieścić obok nazwy; zawija się dopiero, gdy naprawdę nie ma miejsca */
   .top {
-    flex-wrap: wrap;
     gap: var(--space-1);
   }
 

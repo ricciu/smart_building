@@ -1,3 +1,5 @@
+import { formatTemp } from './climate'
+
 export function getStatus(room) {
   const { heating, ac, window } = room.devices
   const temp = Number(room.temperature)
@@ -27,11 +29,11 @@ export function getAlertReasons(room) {
     reasons.push({ code: heating ? 'window-heating' : 'window-ac', level: 'warning', label, short, text: label })
   }
   if (temp > 26) {
-    const detail = `${temp.toFixed(1)}°C`
+    const detail = formatTemp(temp)
     reasons.push({ code: 'temp-high', level: 'warning', label: 'Wysoka temperatura', short: 'Za ciepło', detail, text: `Wysoka temperatura (${detail})` })
   }
   if (temp < 17) {
-    const detail = `${temp.toFixed(1)}°C`
+    const detail = formatTemp(temp)
     reasons.push({ code: 'temp-low', level: 'warning', label: 'Niska temperatura', short: 'Za zimno', detail, text: `Niska temperatura (${detail})` })
   }
 
@@ -112,7 +114,8 @@ export function getRemedies(room) {
 }
 
 // Pokoje w kolejności na panelu: najpierw te z alertem (alarmy przed ostrzeżeniami), potem
-// pozostałe piętrami, w kolejności, w jakiej przyszły z API.
+// pozostałe piętrami, w kolejności, w jakiej przyszły z API. Piętro jest opcjonalne: dopóki żaden
+// pokój go nie ma, jest jedna grupa "Pomieszczenia".
 export function groupRooms(rooms) {
   const alerts = getActiveAlerts(rooms).map(({ room }) => room)
   const groups = alerts.length > 0 ? [{ key: 'attention', title: 'Wymagają uwagi', rooms: alerts }] : []
@@ -122,6 +125,9 @@ export function groupRooms(rooms) {
     if (!floors.has(room.floor)) floors.set(room.floor, [])
     floors.get(room.floor).push(room)
   }
-  for (const [floor, list] of floors) groups.push({ key: floor, title: floor, rooms: list })
+  for (const [floor, list] of floors) {
+    const title = floor || (rooms.some((room) => room.floor) ? 'Bez piętra' : 'Pomieszczenia')
+    groups.push({ key: `floor:${floor}`, title, rooms: list })
+  }
   return groups
 }

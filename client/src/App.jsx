@@ -3,7 +3,6 @@ import { AuthProvider } from './auth/AuthContext'
 import { useAuth } from './auth/useAuth'
 import { RoomsProvider } from './data/RoomsContext'
 import ProtectedRoute from './auth/ProtectedRoute'
-import AlertsButton from './components/AlertsButton/AlertsButton'
 import AlertsPanel from './components/AlertsPanel/AlertsPanel'
 import Login from './pages/Login/Login'
 import Dashboard from './pages/Dashboard/Dashboard'
@@ -11,9 +10,8 @@ import Settings from './pages/Settings/Settings'
 import Household from './pages/Household/Household'
 
 // Osobny komponent, bo potrzebuje useAuth() i useLocation(), a App stoi nad ich providerami.
-// Pływający dzwonek i panel alertów są tu raz, obok tras: dostępne z każdego ekranu zalogowanego
-// użytkownika, a niewidoczne na ekranie logowania (brak użytkownika albo trasa /login).
-// Na telefonie i na szerokim ekranie dzwonek jest w nagłówku (Header), a pływający jest ukryty w CSS.
+// Panel alertów jest tu raz, obok tras: dostępny z każdego ekranu zalogowanego użytkownika,
+// a niewidoczny na ekranie logowania. Otwiera go dzwonek w nagłówku (Header).
 function AppRoutes() {
   const { user } = useAuth()
   const { pathname } = useLocation()
@@ -48,12 +46,7 @@ function AppRoutes() {
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {user && pathname !== '/login' && (
-        <>
-          <AlertsButton variant="floating" />
-          <AlertsPanel />
-        </>
-      )}
+      {user && pathname !== '/login' && <AlertsPanel />}
     </>
   )
 }

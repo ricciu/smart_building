@@ -1,10 +1,9 @@
 /* Prawy dolny róg, toasty jeden pod drugim, najnowszy na samym dole.
-   Stos zaczyna się nad pływającym dzwonkiem alertów (jego rozmiar i odstęp od dołu),
-   na komputerze i na telefonie. */
+   Stos zaczyna się nad stopką z "Zapisz" (--toast-offset), żeby jej nie zasłaniać. */
 .host {
   position: fixed;
   right: var(--space-4);
-  bottom: calc(var(--space-4) + var(--alerts-button-size) + var(--space-3));
+  bottom: var(--toast-offset);
   z-index: 1100; /* nad oknem alarmu (1000), żeby toasty były czytelne także przy nim */
   display: flex;
   flex-direction: column;
@@ -105,7 +104,7 @@
 }
 
 /* telefon: toasty u góry, na całą szerokość ekranu (z marginesem). Na dole zasłaniałyby
-   przyciski akcji arkusza pokoju, a dzwonek nie jest już pływający (jest w nagłówku). */
+   przyciski akcji arkusza pokoju. */
 @media (max-width: 767px) {
   .host {
     top: calc(var(--space-3) + env(safe-area-inset-top));

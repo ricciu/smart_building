@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import Button from '../Button/Button'
 import RemedyButtons from '../RemedyButtons/RemedyButtons'
 import { useRooms } from '../../data/useRooms'
@@ -9,26 +9,27 @@ import styles from './AlertsPanel.module.css'
 
 const STATUS_LABEL = { alarm: 'Alarm', warning: 'Uwaga' }
 
-// Dzwonek jest w dwóch miejscach (pływający i w nagłówku), ale w danej chwili widoczny jest
-// jeden z nich: to jemu oddajemy focus po zamknięciu panelu.
-const findVisibleTrigger = () =>
-  [...document.querySelectorAll('[data-alerts-trigger]')].find((el) => el.getClientRects().length > 0) ??
-  null
+// Focus po zamknięciu wraca na to, co otworzyło panel (dzwonek albo przycisk nad listą pokoi).
+// Gdy tego elementu już nie ma (np. przycisk z okna alarmu), dostaje go dzwonek.
+const getReturnTarget = (opener) =>
+  opener?.isConnected && opener.matches('[data-alerts-trigger]')
+    ? opener
+    : document.querySelector('[data-alerts-trigger]')
 
 // Panel jest montowany tylko wtedy, gdy ma być widoczny (jak AlarmDialog). Focus, Escape,
 // blokada przewijania i zamykanie tłem to wspólne zachowanie okien modalnych (useModal);
-// po zamknięciu focus wraca na dzwonek (a gdy ten jest akurat schowany pod innym oknem,
-// tam, gdzie focus był przed otwarciem panelu).
+// patrz też getReturnTarget.
 function OpenPanel() {
   const { rooms, loading, error, reload, showRoom, closeAlerts } = useRooms()
   const alerts = useMemo(() => getActiveAlerts(rooms), [rooms])
   const groups = useMemo(() => groupAlerts(alerts), [alerts])
+  const [opener] = useState(() => document.activeElement)
   const panelRef = useRef(null)
   const closeRef = useRef(null)
   const overlayProps = useModal(panelRef, {
     onClose: closeAlerts,
     initialFocusRef: closeRef,
-    returnFocus: findVisibleTrigger,
+    returnFocus: () => getReturnTarget(opener),
   })
 
   function handleShow(roomId) {
@@ -82,7 +83,9 @@ function OpenPanel() {
                     <div className={styles.top}>
                       <p className={styles.name}>
                         {group.items[0].room.name}{' '}
-                        <span className={styles.floor}>· {group.items[0].room.floor}</span>
+                        {group.items[0].room.floor && (
+                          <span className={styles.floor}>· {group.items[0].room.floor}</span>
+                        )}
                       </p>
                       <span className={styles.badge} data-status={group.status}>
                         {STATUS_LABEL[group.status]}
@@ -130,7 +133,8 @@ function OpenPanel() {
                               onClick={() => handleShow(room.id)}
                             >
                               <span>
-                                {room.name} <span className={styles.floor}>· {room.floor}</span>
+                                {room.name}{' '}
+                                {room.floor && <span className={styles.floor}>· {room.floor}</span>}
                               </span>
                               {detail && <span className={styles.detail}>{detail}</span>}
                             </button>

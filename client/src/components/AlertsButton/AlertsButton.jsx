@@ -8,12 +8,10 @@ import styles from './AlertsButton.module.css'
 // "1 aktywny", "3 aktywne", "5 aktywnych", "12 aktywnych", "22 aktywne"
 const activeWord = (count) => plural(count, 'aktywny', 'aktywne', 'aktywnych')
 
-// Dzwonek alertów w dwóch wariantach (CSS pokazuje na raz tylko jeden):
-//  - 'floating': pływający w prawym dolnym rogu (tablet), renderowany raz w App,
-//  - 'inline': w nagłówku strony (telefon oraz szeroki ekran, gdzie nagłówek jest przyklejony,
-//    a w prawym dolnym rogu leży "Zapisz" panelu bocznego).
-// Atrybut data-alerts-trigger pozwala panelowi oddać focus temu, który jest widoczny.
-function AlertsButton({ variant = 'floating' }) {
+// Dzwonek alertów w nagłówku strony. Nie pływa nad treścią, więc niczego nie zasłania; od tabletu
+// w górę nagłówek jest przyklejony, więc dzwonek jest zawsze pod ręką.
+// Po atrybucie data-alerts-trigger panel alertów odnajduje element, któremu oddaje focus.
+function AlertsButton() {
   const { rooms, lastUpdated, openAlerts, newAlertTick } = useRooms()
   const alerts = useMemo(() => getActiveAlerts(rooms), [rooms])
   const count = alerts.length
@@ -25,28 +23,24 @@ function AlertsButton({ variant = 'floating' }) {
   if (level === 'alarm') label += ', w tym alarm'
 
   return (
-    <>
-      <button
-        type="button"
-        className={`${styles.button} ${styles[variant]}`}
-        data-level={level}
-        data-alerts-trigger=""
-        aria-label={label}
-        aria-haspopup="dialog"
-        onClick={openAlerts}
-      >
-        <img src={bell} alt="" width="24" height="24" className={styles.icon} />
-        {count > 0 && (
-          <span className={styles.badge} aria-hidden="true">
-            {count}
-          </span>
-        )}
-        {/* nowy `key` przy każdej serii alertów montuje element od nowa i animacja startuje od zera */}
-        {newAlertTick > 0 && <span key={newAlertTick} className={styles.pulse} aria-hidden="true" />}
-      </button>
-      {/* rezerwa na końcu strony, żeby pływający przycisk nie przykrywał ostatnich elementów */}
-      {variant === 'floating' && <div className={styles.spacer} aria-hidden="true" />}
-    </>
+    <button
+      type="button"
+      className={styles.button}
+      data-level={level}
+      data-alerts-trigger=""
+      aria-label={label}
+      aria-haspopup="dialog"
+      onClick={openAlerts}
+    >
+      <img src={bell} alt="" width="24" height="24" className={styles.icon} />
+      {count > 0 && (
+        <span className={styles.badge} aria-hidden="true">
+          {count}
+        </span>
+      )}
+      {/* nowy `key` przy każdej serii alertów montuje element od nowa i animacja startuje od zera */}
+      {newAlertTick > 0 && <span key={newAlertTick} className={styles.pulse} aria-hidden="true" />}
+    </button>
   )
 }
 

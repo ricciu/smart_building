@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { authenticate, requireRole } from '../middleware/auth.js'
-import { users } from '../data/users.js'
+import { saveUsers, users } from '../data/users.js'
 
 const router = Router()
 const DEVICE_KEYS = ['light', 'blinds', 'heating', 'ac', 'window']
@@ -57,7 +57,7 @@ router.post('/', (req, res) => {
     blocked: false,
     rooms: role === 'admin' ? 'all' : normalizeRooms(rooms),
   }
-  users.push(user)
+  saveUsers([...users, user])
   res.status(201).json(publicUser(user))
 })
 
@@ -92,21 +92,24 @@ router.patch('/:id', (req, res) => {
     return res.status(400).json({ message: 'Hasło musi mieć co najmniej 6 znaków' })
   }
 
-  if (name !== undefined) user.displayName = name
-  if (password) user.passwordHash = bcrypt.hashSync(String(password), 10)
+  const updated = {
+    ...user,
+    ...(name !== undefined ? { displayName: name } : {}),
+    ...(password ? { passwordHash: bcrypt.hashSync(String(password), 10) } : {}),
+    role: newRole,
+    blocked: newBlocked,
+    rooms:
+      newRole === 'admin'
+        ? 'all'
+        : rooms !== undefined
+          ? normalizeRooms(rooms)
+          : user.rooms === 'all'
+            ? []
+            : user.rooms,
+  }
+  saveUsers(users.map((u) => (u.id === user.id ? updated : u)))
 
-  user.role = newRole
-  user.blocked = newBlocked
-  user.rooms =
-    newRole === 'admin'
-      ? 'all'
-      : rooms !== undefined
-        ? normalizeRooms(rooms)
-        : user.rooms === 'all'
-          ? []
-          : user.rooms
-
-  res.json(publicUser(user))
+  res.json(publicUser(updated))
 })
 
 export default router

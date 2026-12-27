@@ -3,9 +3,13 @@
 .button {
   --accent: var(--color-border);
 
+  position: relative;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
   background: var(--color-surface);
   border: 2px solid var(--accent);
@@ -13,37 +17,6 @@
   cursor: pointer;
 }
 
-/* tablet: pływający w prawym dolnym rogu */
-.floating {
-  position: fixed;
-  right: var(--space-4);
-  bottom: var(--space-4);
-  z-index: 1200; /* nad toastami (1100) i oknem alarmu (1000) */
-  width: var(--alerts-button-size);
-  height: var(--alerts-button-size);
-  box-shadow: 0 2px 8px var(--color-overlay);
-}
-
-/* telefon i szeroki ekran: w nagłówku */
-.inline {
-  position: relative;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-}
-
-@media (max-width: 767px), (min-width: 1100px) {
-  .floating,
-  .spacer {
-    display: none;
-  }
-}
-
-@media (min-width: 768px) and (max-width: 1099px) {
-  .inline {
-    display: none;
-  }
-}
 .button[data-level='alarm'] {
   --accent: var(--color-alarm);
 }
@@ -59,34 +32,25 @@
   outline-offset: 3px;
 }
 
-/* Dzwonek leży warstwowo nad oknami modalnymi (alarm, panel alertów, arkusz pokoju) i
-   zasłaniałby ich dolny róg, więc gdy któreś jest otwarte, go chowamy. Wystarczy
-   aria-modal: reguła działa w tej samej chwili, w której okno pojawia się lub znika z DOM,
-   więc po zamknięciu okna dzwonek od razu może przyjąć focus. visibility wyłącza go też
-   z kolejności Tab i z drzewa dostępności. */
-:global(body):has([aria-modal='true']) .button {
-  visibility: hidden;
-}
-
 .icon {
   filter: var(--icon-filter);
 }
 
 .badge {
   position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 24px;
-  height: 24px;
+  top: -8px;
+  right: -8px; /* na rogu przycisku, obok ikony, a nie na niej */
+  min-width: 20px;
+  height: 20px;
   padding: 0 var(--space-1);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--accent);
   color: var(--color-on-alarm);
   box-shadow: 0 0 0 2px var(--color-surface); /* oddziela plakietkę od obwódki */
-  font-size: var(--font-sm);
+  font-size: 12px;
   font-weight: var(--weight-semibold);
   line-height: 1;
 }
@@ -120,8 +84,4 @@
   .pulse {
     animation: none;
   }
-}
-
-.spacer {
-  height: var(--alerts-clearance);
 }

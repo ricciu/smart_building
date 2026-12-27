@@ -18,42 +18,20 @@
   outline: none; /* focus dostaje tylko z kodu, po szybkiej naprawie */
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
 .name {
+  overflow-wrap: anywhere;
   font-size: var(--font-xl);
   font-weight: var(--weight-semibold);
+}
+
+.sub {
+  overflow-wrap: anywhere;
 }
 
 .sub,
 .label {
   font-size: var(--font-sm);
   color: var(--color-text-secondary);
-}
-
-.badge {
-  padding: 2px 10px;
-  border-radius: var(--radius);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-}
-.badge[data-status='ok'] {
-  background: var(--color-success-bg);
-  color: var(--color-success-text);
-}
-.badge[data-status='warning'] {
-  background: var(--color-warning-bg);
-  color: var(--color-warning-text);
-}
-.badge[data-status='alarm'] {
-  background: var(--color-alarm);
-  color: var(--color-on-alarm);
 }
 
 .problem {
@@ -88,48 +66,73 @@
   gap: var(--space-3);
 }
 
-.reading {
-}
-
 .value {
   font-size: var(--font-xl);
   font-weight: var(--weight-semibold);
 }
 
+.level {
+  font-variant-numeric: tabular-nums;
+}
+
 .note,
-.lock {
+.level {
   font-size: var(--font-sm);
   color: var(--color-text-secondary);
 }
 
-.divider {
-  width: 100%;
-  margin: 0;
-  border: 0;
+/* wspólny rytm: każdy wiersz ma wysokość pola dotyku, suwak należy do wiersza nad nim */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
 }
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
 }
 
 .row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  min-height: 44px;
+}
+
+.icon,
+.iconNeutral {
+  flex: none;
+}
+.icon {
+  filter: var(--icon-off-filter);
+}
+.icon[data-on='true'] {
+  filter: var(--icon-accent-filter);
+}
+.iconNeutral {
+  filter: var(--icon-filter);
+}
+
+/* suwak zaczyna się pod nazwą urządzenia, a nie pod ikoną (20px + odstęp) */
+.group > input {
+  margin-top: calc(-1 * var(--space-2));
+  width: calc(100% - 20px - var(--space-2));
+  margin-left: calc(20px + var(--space-2));
 }
 
 .rowTitle {
+  margin-right: auto;
   font-weight: var(--weight-semibold);
 }
 
 .stepper {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .stepBtn {
@@ -150,9 +153,10 @@
 }
 
 .stepValue {
-  min-width: 56px;
+  min-width: 48px;
   text-align: center;
-  font-size: var(--font-xl);
+  font-size: var(--font-lg);
+  font-variant-numeric: tabular-nums;
 }
 
 .stepBtn:hover:not(:disabled) {
@@ -161,6 +165,18 @@
 .stepBtn:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* najwęższe telefony: przyciski temperatury mieszczą się obok nazwy */
+@media (max-width: 359px) {
+  .stepper {
+    gap: 0;
+  }
+
+  .stepValue {
+    min-width: 44px;
+    font-size: var(--font-md);
+  }
 }
 
 /* Stopka z "Zapisz": przyklejona do dołu przewijanego obszaru (panel na komputerze albo
@@ -188,6 +204,11 @@
   margin: 0 calc(-1 * var(--space-4)) calc(-1 * (var(--space-4) + env(safe-area-inset-bottom)));
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
   border-radius: 0;
+}
+
+/* bez zmian stopka jest pusta i nie może dokładać odstępu na dole karty */
+.footerIdle {
+  position: absolute;
 }
 
 .dirty {

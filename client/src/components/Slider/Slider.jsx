@@ -1,26 +1,19 @@
-import { useId } from 'react'
 import styles from './Slider.module.css'
 
-function Slider({ label, value, onChange, unit = '%', disabled }) {  const id = useId()
+// Sam suwak 0–100. Nazwę i wartość widać w wierszu nad nim, więc tu są tylko dla czytnika ekranu.
+function Slider({ label, value, valueText = `${value}%`, onChange, disabled }) {
   return (
-    <div className={styles.slider}>
-      <div className={styles.top}>
-        <label htmlFor={id}>{label}</label>
-        <span>
-          {value}
-          {unit}
-        </span>
-      </div>
-            <input
-        id={id}
-        type="range"
-        min="0"
-        max="100"
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
-    </div>
+    <input
+      className={styles.slider}
+      type="range"
+      min="0"
+      max="100"
+      value={value}
+      disabled={disabled}
+      aria-label={label}
+      aria-valuetext={valueText}
+      onChange={(e) => onChange(Number(e.target.value))}
+    />
   )
 }
 

@@ -45,6 +45,7 @@ export function RoomsProvider({ children }) {
   const [rooms, setRooms] = useState([])
   const [outside, setOutside] = useState(null)
   const [buildingName, setBuildingName] = useState('')
+  const [floorOptions, setFloorOptions] = useState([]) // piętra do wyboru w Ustawieniach
   const [lastUpdated, setLastUpdated] = useState(null) // Date ostatniego udanego pobrania pokoi
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -155,7 +156,9 @@ export function RoomsProvider({ children }) {
     api
       .getBuilding()
       .then((data) => {
-        if (!cancelled) setBuildingName(data.name)
+        if (cancelled) return
+        setBuildingName(data.name)
+        setFloorOptions(data.floors)
       })
       .catch(() => {}) // bez nazwy nagłówek po prostu jej nie pokazuje
     const timer = setInterval(() => {
@@ -241,6 +244,7 @@ export function RoomsProvider({ children }) {
       rooms,
       outside,
       buildingName,
+      floorOptions,
       renameBuilding,
       lastUpdated,
       loading,
@@ -264,6 +268,7 @@ export function RoomsProvider({ children }) {
       rooms,
       outside,
       buildingName,
+      floorOptions,
       renameBuilding,
       lastUpdated,
       loading,

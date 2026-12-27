@@ -5,37 +5,76 @@ import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog'
 import { useToast } from '../../components/Toast/useToast'
 import { api } from '../../api/client'
 import { useRooms } from '../../data/useRooms'
+import { plural } from '../../utils/plural'
 import styles from './Settings.module.css'
 
 function Settings() {
-  const { rooms, reload, buildingName, renameBuilding } = useRooms()
+  const { rooms, reload, buildingName, floorOptions, renameBuilding } = useRooms()
   const toast = useToast()
-  // tylko to, co użytkownik wpisał; pola, których nie ruszył, pokazują nazwę z kontekstu
-  const [names, setNames] = useState({})
+  // tylko to, co użytkownik zmienił: { [roomId]: { name?, description?, floor? } }; pola, których
+  // nie ruszył, pokazują wartość z kontekstu
+  const [edits, setEdits] = useState({})
+  // zaznaczanie kilku pomieszczeń, żeby ustawić im piętro naraz
+  const [checkedIds, setCheckedIds] = useState([])
+  const [bulkFloor, setBulkFloor] = useState('')
+  const [bulkInfo, setBulkInfo] = useState('')
   const [buildingDraft, setBuildingDraft] = useState(null) // null = bez zmian
   const [saving, setSaving] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const [resetting, setResetting] = useState(false)
 
-  const nameOf = (room) => names[room.id] ?? room.name
+  // po numerze, a nie piętrami jak na panelu: pola nie zmieniają miejsca po zapisie
+  const sortedRooms = [...rooms].sort((a, b) => a.id - b.id)
+  const infoOf = ({ id, name, description, floor }) => ({ name, description, floor, ...edits[id] })
+  const trimmed = (room) => {
+    const { name, description, floor } = infoOf(room)
+    return { name: name.trim(), description: description.trim(), floor }
+  }
+  const editRoom = (id, patch) =>
+    setEdits((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }))
+  const allChecked = rooms.length > 0 && checkedIds.length === rooms.length
+
+  function toggleRoom(id, checked) {
+    setCheckedIds((prev) => (checked ? [...prev, id] : prev.filter((other) => other !== id)))
+    setBulkInfo('')
+  }
+
+  function toggleAll(checked) {
+    setCheckedIds(checked ? rooms.map((room) => room.id) : [])
+    setBulkInfo('')
+  }
+
+  // Zmienia tylko formularz, tak jak wybór piętra przy pojedynczym pokoju; zapisuje "Zapisz zmiany".
+  function applyFloor() {
+    checkedIds.forEach((id) => editRoom(id, { floor: bulkFloor }))
+    const count = checkedIds.length
+    setBulkInfo(
+      `${bulkFloor || 'Bez piętra'}: ustawiono dla ${count} ${plural(count, 'pomieszczenia', 'pomieszczeń', 'pomieszczeń')}. Zapisz zmiany, żeby zostały.`
+    )
+    setCheckedIds([])
+  }
+
   const buildingValue = buildingDraft ?? buildingName
-  const changedRooms = rooms.filter((room) => nameOf(room).trim() !== room.name)
+  const changedRooms = rooms.filter((room) =>
+    Object.entries(trimmed(room)).some(([key, value]) => value !== room[key])
+  )
   const buildingChanged = buildingDraft !== null && buildingDraft.trim() !== buildingName
   const hasChanges = changedRooms.length > 0 || buildingChanged
   // pusta nazwa budynku liczy się dopiero, gdy użytkownik sam ją skasował (przed załadowaniem jest "")
   const hasEmpty =
     (buildingDraft !== null && buildingDraft.trim() === '') ||
-    rooms.some((room) => nameOf(room).trim() === '')
+    rooms.some((room) => trimmed(room).name === '')
 
   async function handleSave() {
     setSaving(true)
     try {
       if (buildingChanged) await renameBuilding(buildingDraft.trim())
-      await Promise.all(changedRooms.map((room) => api.renameRoom(room.id, nameOf(room).trim())))
+      await Promise.all(changedRooms.map((room) => api.updateRoomInfo(room.id, trimmed(room))))
       await reload() // nowe nazwy widać od razu także w panelu i na liście alertów
-      setNames({})
+      setEdits({})
+      setBulkInfo('')
       setBuildingDraft(null)
-      toast.success('Zapisano nazwy')
+      toast.success('Zapisano ustawienia')
     } catch (err) {
       toast.error(err.message)
     } finally {
@@ -57,6 +96,17 @@ function Settings() {
     }
   }
 
+  const floorChoices = (
+    <>
+      <option value="">Bez piętra</option>
+      {floorOptions.map((floor) => (
+        <option key={floor} value={floor}>
+          {floor}
+        </option>
+      ))}
+    </>
+  )
+
   return (
     <div>
       <Header />
@@ -64,12 +114,12 @@ function Settings() {
         <div>
           <h2 className={styles.title}>Ustawienia budynku</h2>
           <p className={styles.sub}>
-            Nadaj budynkowi i pomieszczeniom własne nazwy, zobaczą je wszyscy użytkownicy.
+            Nazwij i opisz pomieszczenia. Zmiany zobaczą wszyscy użytkownicy.
           </p>
         </div>
 
         <section className={styles.card}>
-          <h3 className={styles.cardTitle}>Nazwy</h3>
+          <h3 className={styles.cardTitle}>Budynek i pomieszczenia</h3>
 
           <label className={`${styles.field} ${styles.fieldWide}`}>
             Nazwa budynku
@@ -80,18 +130,75 @@ function Settings() {
             />
           </label>
 
+          <div className={styles.bulk} role="group" aria-label="Piętro dla kilku pomieszczeń">
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={allChecked}
+                // stan pośredni: zaznaczone są tylko niektóre
+                ref={(el) => {
+                  if (el) el.indeterminate = checkedIds.length > 0 && !allChecked
+                }}
+                onChange={(e) => toggleAll(e.target.checked)}
+              />
+              Zaznacz wszystkie
+            </label>
+            <select
+              className={styles.input}
+              aria-label="Piętro dla zaznaczonych"
+              value={bulkFloor}
+              onChange={(e) => setBulkFloor(e.target.value)}
+            >
+              {floorChoices}
+            </select>
+            <Button variant="neutral" disabled={checkedIds.length === 0} onClick={applyFloor}>
+              Ustaw zaznaczonym{checkedIds.length > 0 && ` (${checkedIds.length})`}
+            </Button>
+            <p className={styles.bulkInfo} role="status">
+              {bulkInfo}
+            </p>
+          </div>
+
           <div className={styles.grid}>
-            {rooms.map((room) => (
-              <label key={room.id} className={styles.field}>
-                {/* numer + piętro: etykieta jest unikalna także po zmianie nazwy pokoju */}
-                Pomieszczenie {room.id} · {room.floor}
-                <input
-                  value={nameOf(room)}
-                  maxLength={30}
-                  onChange={(e) => setNames({ ...names, [room.id]: e.target.value })}
-                />
-              </label>
-            ))}
+            {sortedRooms.map((room) => {
+              const info = infoOf(room)
+              return (
+                <div key={room.id} className={styles.room}>
+                  {/* numer: etykieta jest unikalna także po zmianie nazwy pokoju */}
+                  <label className={styles.check}>
+                    <input
+                      type="checkbox"
+                      checked={checkedIds.includes(room.id)}
+                      onChange={(e) => toggleRoom(room.id, e.target.checked)}
+                    />
+                    Pomieszczenie {room.id}
+                  </label>
+                  <input
+                    className={styles.input}
+                    aria-label={`Nazwa: Pomieszczenie ${room.id}`}
+                    value={info.name}
+                    maxLength={30}
+                    onChange={(e) => editRoom(room.id, { name: e.target.value })}
+                  />
+                  <input
+                    className={styles.input}
+                    aria-label={`Opis: Pomieszczenie ${room.id}`}
+                    placeholder="Opis (opcjonalnie)"
+                    value={info.description}
+                    maxLength={60}
+                    onChange={(e) => editRoom(room.id, { description: e.target.value })}
+                  />
+                  <select
+                    className={styles.input}
+                    aria-label={`Piętro: Pomieszczenie ${room.id}`}
+                    value={info.floor}
+                    onChange={(e) => editRoom(room.id, { floor: e.target.value })}
+                  >
+                    {floorChoices}
+                  </select>
+                </div>
+              )
+            })}
           </div>
 
           <div className={styles.actions}>
@@ -106,7 +213,7 @@ function Settings() {
           <h3 className={styles.cardTitle}>Przywracanie stanu początkowego</h3>
           <p className={styles.cardText}>
             Przywraca urządzenia i odczyty w budynku do stanu początkowego. Wszystkie ręczne zmiany
-            zostaną utracone. Nazwy pomieszczeń i konta użytkowników zostają bez zmian.
+            zostaną utracone. Nazwy i opisy pomieszczeń oraz konta użytkowników zostają bez zmian.
           </p>
           <div className={styles.actions}>
             <Button variant="neutral" onClick={() => setConfirmReset(true)}>

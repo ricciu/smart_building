@@ -2,18 +2,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px var(--space-2);
-  border-radius: 6px;
-  background: var(--accent-bg);
   font-size: var(--font-sm);
   line-height: 1.3;
 }
-
-.indicator[data-type='light']   { --accent-bg: var(--device-light-bg); }
-.indicator[data-type='blinds']  { --accent-bg: var(--device-blinds-bg); }
-.indicator[data-type='heating'] { --accent-bg: var(--device-heating-bg); }
-.indicator[data-type='ac']      { --accent-bg: var(--device-ac-bg); }
-.indicator[data-type='window']  { --accent-bg: var(--device-window-bg); }
 
 .icon {
   width: 16px;
@@ -25,7 +16,6 @@
 @media (max-width: 767px) {
   .indicator {
     gap: 2px;
-    padding: 1px 6px;
   }
 
   .icon {

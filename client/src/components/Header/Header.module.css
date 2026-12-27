@@ -15,6 +15,20 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand:hover .title {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.brand:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
 }
 
 .brandText {
@@ -75,7 +89,7 @@
 .tools {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-4); /* miejsce na licznik alertów między dzwonkiem a sąsiadem */
 }
 
 .link {
@@ -107,15 +121,10 @@
   display: none;
 }
 
+/* od tabletu nagłówek zostaje na górze razem z dzwonkiem alertów (na telefonie szkoda wysokości) */
 @media (min-width: 768px) {
   .header {
     padding: var(--space-4) var(--space-8);
-  }
-}
-
-/* szeroki ekran: nagłówek zostaje na górze razem z dzwonkiem alertów */
-@media (min-width: 1100px) {
-  .header {
     position: sticky;
     top: 0;
     z-index: 50; /* nad treścią strony, pod arkuszem (900) i oknami (1000) */

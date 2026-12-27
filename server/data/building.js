@@ -1,3 +1,11 @@
-// Nazwa budynku widoczna w nagłówku aplikacji. Tak jak nazwy pomieszczeń, trzymana
-// w pamięci serwera (po restarcie wraca do wartości domyślnej).
-export const building = { name: 'Student 123 Building' }
+import { getStored, setStored } from './store.js'
+
+// Nazwa budynku widoczna w nagłówku aplikacji.
+let name = getStored('buildingName') ?? 'Student 123 Building'
+
+export const getBuildingName = () => name
+
+export function setBuildingName(value) {
+  setStored('buildingName', value)
+  name = value
+}
