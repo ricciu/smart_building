@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken'
-import { users } from '../data/users.js'
+import { getUsers } from '../data/users.js'
 export function authenticate(req, res, next) {
   const header = req.headers.authorization || ''
   const token = header.startsWith('Bearer ') ? header.slice(7) : null
@@ -8,7 +8,7 @@ export function authenticate(req, res, next) {
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET)
-    const user = users.find((u) => u.id === payload.id)
+    const user = getUsers().find((u) => u.id === payload.id)
     if (!user || user.blocked) return res.status(401).json({ message: 'Nieznany użytkownik' })    
     req.user = user
     next()

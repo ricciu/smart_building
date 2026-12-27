@@ -13,14 +13,13 @@ export const FLOORS = [
   'Poddasze',
 ]
 
-// To, co administrator wpisał o pomieszczeniach: { [id]: { name, description, floor } }.
-// Opis i piętro są opcjonalne ('' = brak).
-let info = getStored('rooms') ?? {}
+// To, co administrator wpisał o pomieszczeniu: { name, description, floor }. Opis i piętro są
+// opcjonalne ('' = brak). Każdy pokój ma osobny wpis "room:N"; wspólny "rooms" to starszy zapis.
+export const getRoomInfo = (id) => ({
+  name: `Pokój ${id}`,
+  description: '',
+  floor: '',
+  ...(getStored(`room:${id}`) ?? getStored('rooms')?.[id]),
+})
 
-export const getRoomInfo = (id) => ({ name: `Pokój ${id}`, description: '', floor: '', ...info[id] })
-
-export function setRoomInfo(id, value) {
-  const next = { ...info, [id]: value }
-  setStored('rooms', next)
-  info = next
-}
+export const setRoomInfo = (id, value) => setStored(`room:${id}`, value)

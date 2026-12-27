@@ -1,13 +1,13 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import { saveUsers, users } from '../data/users.js'
+import { getUsers, saveUsers } from '../data/users.js'
 import { authenticate } from '../middleware/auth.js'
 const router = Router()
 
 router.post('/login', (req, res) => {
   const { login, password } = req.body ?? {}
-  const user = users.find((u) => u.login === login)
+  const user = getUsers().find((u) => u.login === login)
 
   if (!user || !bcrypt.compareSync(String(password || ''), user.passwordHash)) {
     return res.status(401).json({ message: 'Nieprawidłowy login lub hasło' })
@@ -37,7 +37,7 @@ router.get('/me', authenticate, (req, res) => {
 })
 
 // Zmiana własnego hasła. Złe obecne hasło to 400, a nie 401: 401 oznacza dla klienta koniec sesji.
-router.post('/password', authenticate, (req, res) => {
+router.post('/password', authenticate, async (req, res) => {
   const { currentPassword, newPassword } = req.body ?? {}
   if (!bcrypt.compareSync(String(currentPassword || ''), req.user.passwordHash)) {
     return res.status(400).json({ message: 'Obecne hasło jest nieprawidłowe' })
@@ -47,7 +47,7 @@ router.post('/password', authenticate, (req, res) => {
   }
 
   const passwordHash = bcrypt.hashSync(newPassword, 10)
-  saveUsers(users.map((u) => (u.id === req.user.id ? { ...u, passwordHash } : u)))
+  await saveUsers(getUsers().map((u) => (u.id === req.user.id ? { ...u, passwordHash } : u)))
   res.json({ ok: true })
 })
 

@@ -191,7 +191,7 @@ router.patch('/:id/info', requireRole('admin'), handle(async (req, res) => {
     return res.status(400).json({ message: 'Nie ma takiego piętra' })
   }
 
-  setRoomInfo(id, { name, description, floor })
+  await setRoomInfo(id, { name, description, floor })
   const room = (await loadRooms()).find((r) => r.id === id)
   res.json({ ...room, canControl: ALL_DEVICES })
 }))

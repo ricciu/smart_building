@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { authenticate, requireRole } from '../middleware/auth.js'
-import { saveUsers, users } from '../data/users.js'
+import { getUsers, saveUsers } from '../data/users.js'
 
 const router = Router()
 const DEVICE_KEYS = ['light', 'blinds', 'heating', 'ac', 'window']
@@ -22,20 +22,20 @@ function normalizeRooms(rooms) {
   return result
 }
 
-const activeAdmins = () => users.filter((u) => u.role === 'admin' && !u.blocked).length
+const activeAdmins = () => getUsers().filter((u) => u.role === 'admin' && !u.blocked).length
 
 router.get('/', (req, res) => {
-  res.json(users.map(publicUser))
+  res.json(getUsers().map(publicUser))
 })
 
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const { login, password, displayName, role, rooms } = req.body
   const name = String(displayName || '').trim()
 
   if (!/^[a-z0-9_]{3,20}$/i.test(String(login || ''))) {
     return res.status(400).json({ message: 'Login: 3–20 znaków (litery, cyfry, _)' })
   }
-  if (users.some((u) => u.login.toLowerCase() === login.toLowerCase())) {
+  if (getUsers().some((u) => u.login.toLowerCase() === login.toLowerCase())) {
     return res.status(400).json({ message: 'Taki login już istnieje' })
   }
   if (String(password || '').length < 6) {
@@ -49,7 +49,7 @@ router.post('/', (req, res) => {
   }
 
   const user = {
-    id: Math.max(0, ...users.map((u) => u.id)) + 1,
+    id: Math.max(0, ...getUsers().map((u) => u.id)) + 1,
     login,
     passwordHash: bcrypt.hashSync(String(password), 10),
     displayName: name,
@@ -57,12 +57,12 @@ router.post('/', (req, res) => {
     blocked: false,
     rooms: role === 'admin' ? 'all' : normalizeRooms(rooms),
   }
-  saveUsers([...users, user])
+  await saveUsers([...getUsers(), user])
   res.status(201).json(publicUser(user))
 })
 
-router.patch('/:id', (req, res) => {
-  const user = users.find((u) => u.id === Number(req.params.id))
+router.patch('/:id', async (req, res) => {
+  const user = getUsers().find((u) => u.id === Number(req.params.id))
   if (!user) return res.status(404).json({ message: 'Nie ma takiego konta' })
 
   const { displayName, role, rooms, password, blocked } = req.body
@@ -107,7 +107,7 @@ router.patch('/:id', (req, res) => {
             ? []
             : user.rooms,
   }
-  saveUsers(users.map((u) => (u.id === user.id ? updated : u)))
+  await saveUsers(getUsers().map((u) => (u.id === user.id ? updated : u)))
 
   res.json(publicUser(updated))
 })

@@ -5,15 +5,24 @@ import authRoutes from './routes/auth.js'
 import roomsRoutes from './routes/rooms.js'
 import usersRoutes from './routes/users.js'
 import buildingRoutes from './routes/building.js'
-import { StorageError } from './data/store.js'
+import { getMissingConfig } from './config.js'
+import { refreshState, StorageError } from './data/store.js'
 import { ensureBuilding } from './services/buildingApi.js'
 const app = express()
 
+// tylko praca lokalna: na Vercelu klient i API mają ten sam adres
 app.use(cors({ origin: 'http://localhost:5173' }))
 app.use(express.json())
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' })
+})
+
+app.use(async (req, res, next) => {
+  await refreshState({ fresh: req.method !== 'GET' })
+  const missing = getMissingConfig()
+  if (missing.length === 0) return next()
+  res.status(500).json({ message: `Serwer nie jest skonfigurowany, brakuje: ${missing.join(', ')}` })
 })
 
 app.use('/api/auth', authRoutes)

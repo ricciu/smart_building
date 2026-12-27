@@ -5,9 +5,16 @@ const hash = (password) => bcrypt.hashSync(password, 10)
 
 // rooms: 'all' = wszystkie pomieszczenia
 // w przeciwnym razie lista: roomId + urządzenia, którymi wolno sterować (pusta = tylko podgląd)
-// Konta startowe: działają tylko, dopóki nie ma zapisanych kont (storage/state.json). Po pierwszej
-// zmianie w zakładce Użytkownicy edycja tej listy nic już nie zmienia.
-const getDefaultUsers = () => [
+// Konta startowe działają tylko, dopóki nie ma zapisanych kont. Po pierwszej zmianie w zakładce
+// Użytkownicy ani ta lista, ani ADMIN_PASSWORD nic już nie zmieniają.
+//  - ADMIN_PASSWORD: hasło konta "admin" (wdrożenie),
+//  - DEMO_ACCOUNTS=true: konta demo z hasłami jawnymi w tym pliku, tylko do pracy lokalnej.
+//    Repozytorium jest publiczne, więc bez wyraźnej zgody nie ma ich wcale.
+const adminPassword = process.env.ADMIN_PASSWORD ?? ''
+const hasAdminPassword = adminPassword.length >= 8
+const demoAccounts = process.env.DEMO_ACCOUNTS === 'true'
+
+const getDemoUsers = () => [
   {
     id: 1,
     login: 'admin',
@@ -37,10 +44,24 @@ const getDefaultUsers = () => [
   },
 ]
 
-export const users = getStored('users') ?? getDefaultUsers()
-
-// Podmienia zawartość tej samej tablicy, bo auth.js i trasy trzymają do niej odwołanie.
-export function saveUsers(next) {
-  setStored('users', next)
-  users.splice(0, users.length, ...next)
+let defaults = null // liczone raz, bo skróty haseł są celowo wolne
+function getDefaultUsers() {
+  if (defaults) return defaults
+  defaults = demoAccounts ? getDemoUsers() : []
+  if (hasAdminPassword) {
+    const admin = {
+      id: 1,
+      login: 'admin',
+      passwordHash: hash(adminPassword),
+      displayName: 'Administrator',
+      role: 'admin',
+      rooms: 'all',
+    }
+    defaults = [admin, ...defaults.filter((user) => user.id !== admin.id)]
+  }
+  return defaults
 }
+
+export const getUsers = () => getStored('users') ?? getDefaultUsers()
+export const saveUsers = (next) => setStored('users', next)
+export const hasAccounts = () => Boolean(getStored('users')) || hasAdminPassword || demoAccounts
