@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Header from '../../components/Header/Header'
 import Button from '../../components/Button/Button'
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog'
+import UnsavedGuard from '../../components/UnsavedGuard/UnsavedGuard'
 import { useToast } from '../../components/Toast/useToast'
 import { api } from '../../api/client'
 import { useRooms } from '../../data/useRooms'
@@ -110,6 +111,7 @@ function Settings() {
   return (
     <div>
       <Header />
+      <UnsavedGuard when={hasChanges} />
       <div className={styles.content}>
         <div>
           <h2 className={styles.title}>Ustawienia budynku</h2>
@@ -201,7 +203,7 @@ function Settings() {
             })}
           </div>
 
-          <div className={styles.actions}>
+          <div className={`${styles.actions} ${styles.saveBar}`}>
             {hasEmpty && <p className={styles.problem}>Nazwy nie mogą być puste.</p>}
             <Button disabled={!hasChanges || hasEmpty || saving} onClick={handleSave}>
               {saving ? 'Zapisywanie…' : 'Zapisz zmiany'}

@@ -47,11 +47,19 @@ function RoomCard({
           <p className={styles.name}>{name}</p>
           {description && <p className={styles.description}>{description}</p>}
         </div>
-        {status !== 'ok' && (
-          <span className={styles.badge} data-status={status}>
-            {STATUS_LABEL[status]}
-          </span>
-        )}
+        <div className={styles.badges}>
+          {status !== 'ok' && (
+            <span className={styles.badge} data-status={status}>
+              {STATUS_LABEL[status]}
+            </span>
+          )}
+          {/* w wierszu z nazwą, a nie pod spodem: rząd kafelków nie podskakuje przy każdej zmianie */}
+          {unsaved && (
+            <span className={styles.badge} data-status="unsaved">
+              Niezapisane
+            </span>
+          )}
+        </div>
       </div>
 
       <p className={styles.temp}>{formatTemp(temperature)}</p>
@@ -79,7 +87,6 @@ function RoomCard({
         )}
       </span>
 
-      {unsaved && <p className={styles.unsaved}>Niezapisane zmiany</p>}
       {viewOnly && <p className={styles.viewOnly}>Tylko podgląd</p>}
     </button>
   )

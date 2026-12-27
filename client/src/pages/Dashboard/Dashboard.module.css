@@ -5,6 +5,27 @@
   padding: var(--space-4);
 }
 
+/* widoczny dopiero po wejściu klawiszem Tab */
+.skip {
+  position: fixed;
+  top: var(--space-4);
+  left: var(--space-4);
+  z-index: 60; /* nad przyklejonym nagłówkiem (50) */
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-primary);
+  border-radius: var(--radius);
+  color: var(--color-primary-text);
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.skip:focus-visible,
+.aside:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .main {
   display: flex;
   flex-direction: column;
@@ -70,6 +91,8 @@
     top: calc(var(--header-height) + var(--space-8));
     max-height: calc(100dvh - var(--header-height) - 2 * var(--space-8));
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-neutral-border) transparent;
     border-radius: var(--radius);
   }
 }

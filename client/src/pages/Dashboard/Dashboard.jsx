@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Header from '../../components/Header/Header'
 import SummaryBar from '../../components/SummaryBar/SummaryBar'
 import RoomCard from '../../components/RoomCard/RoomCard'
@@ -41,6 +41,7 @@ function Dashboard() {
     closeRoomSheet,
   } = useRooms()
   const wide = useMediaQuery(WIDE_QUERY)
+  const asideRef = useRef(null)
   const [hintDismissed, setHintDismissed] = useState(() => localStorage.getItem(HINT_KEY) === '1')
 
   function dismissHint() {
@@ -65,9 +66,12 @@ function Dashboard() {
     rooms.length > 0 &&
     rooms.every((room) => DEFAULT_ROOM_NAME.test(room.name))
 
-  function handleCardClick(roomId) {
+  // Klawiaturą (detail 0) wybór pokoju przenosi od razu do sterowania, tak jak na telefonie arkusz;
+  // inaczej trzeba by przejść Tabem przez wszystkie kafelki.
+  function handleCardClick(e, roomId) {
     selectRoom(roomId)
     if (!wide) openRoomSheet()
+    else if (e.detail === 0) asideRef.current?.focus()
   }
 
   // Błąd zapisu leci dalej do RoomDetail (toast), więc arkusz zamyka się tylko po sukcesie.
@@ -78,6 +82,18 @@ function Dashboard() {
 
   return (
     <div>
+      {wide && (
+        <a
+          href="#sterowanie"
+          className={styles.skip}
+          onClick={(e) => {
+            e.preventDefault()
+            asideRef.current?.focus()
+          }}
+        >
+          Przejdź do sterowania pomieszczeniem
+        </a>
+      )}
       <Header />
       <div className={styles.content}>
         <main className={styles.main}>
@@ -121,7 +137,7 @@ function Dashboard() {
                     {...room}
                     selected={room.id === highlightedId}
                     unsaved={Object.keys(getEdits(room, drafts[room.id])).length > 0}
-                    onClick={() => handleCardClick(room.id)}
+                    onClick={(e) => handleCardClick(e, room.id)}
                   />
                 ))}
               </div>
@@ -130,7 +146,13 @@ function Dashboard() {
         </main>
 
         {wide && (
-          <aside className={styles.aside} aria-label="Sterowanie pomieszczeniem">
+          <aside
+            ref={asideRef}
+            id="sterowanie"
+            tabIndex={-1}
+            className={styles.aside}
+            aria-label="Sterowanie pomieszczeniem"
+          >
             {selected && <RoomDetail key={selected.id} room={selected} onSave={handleSave} />}
           </aside>
         )}

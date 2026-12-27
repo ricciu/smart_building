@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import Header from '../../components/Header/Header'
 import Button from '../../components/Button/Button'
 import BottomSheet from '../../components/BottomSheet/BottomSheet'
+import DiscardDialog from '../../components/UnsavedGuard/DiscardDialog'
+import UnsavedGuard from '../../components/UnsavedGuard/UnsavedGuard'
 import UserForm from '../../components/UserForm/UserForm'
 import { useToast } from '../../components/Toast/useToast'
 import { DEVICE_LABELS } from '../../components/UserForm/deviceLabels'
@@ -38,6 +40,8 @@ function Household() {
   const [users, setUsers] = useState([])
   const [editing, setEditing] = useState(null) // null = zamknięty, { user } = edycja, { user: null } = nowe konto
   const [error, setError] = useState('')
+  const [formDirty, setFormDirty] = useState(false)
+  const [pending, setPending] = useState(null) // { next } = przejście czekające na "Odrzucić zmiany?"
 
   useEffect(() => {
     api
@@ -51,6 +55,13 @@ function Household() {
 
   const roomNames = Object.fromEntries(rooms.map((room) => [room.id, room.name]))
 
+  // każda zmiana otwartego formularza przechodzi tędy, żeby nie zgubić niezapisanych zmian
+  function openForm(next) {
+    if (editing && next && editing.user?.id === next.user?.id) return
+    if (formDirty) setPending({ next })
+    else setEditing(next)
+  }
+
   // Na szerokim ekranie formularz zostaje otwarty po zapisie (można od razu zmienić coś jeszcze),
   // w arkuszu na telefonie zamykamy go, tak jak formularz pokoju na panelu.
   async function handleSave(payload) {
@@ -60,7 +71,8 @@ function Household() {
     setUsers((prev) =>
       editing.user ? prev.map((u) => (u.id === saved.id ? saved : u)) : [...prev, saved]
     )
-    setEditing(wide ? { user: saved } : null)
+    // blokada konta zapisuje się osobno, więc nie zamyka arkusza z innymi zmianami
+    setEditing(wide || 'blocked' in payload ? { user: saved } : null)
   }
 
   const form = editing && (
@@ -71,13 +83,24 @@ function Household() {
       isSelf={editing.user?.id === me.id}
       embedded={!wide}
       onSave={handleSave}
-      onCancel={() => setEditing(null)}
+      onCancel={() => openForm(null)}
+      onDirtyChange={setFormDirty}
     />
   )
 
   return (
     <div>
       <Header />
+      <UnsavedGuard when={formDirty} />
+      {pending && (
+        <DiscardDialog
+          onDiscard={() => {
+            setEditing(pending.next)
+            setPending(null)
+          }}
+          onStay={() => setPending(null)}
+        />
+      )}
       <div className={styles.content}>
         <main className={styles.main}>
           <div className={styles.head}>
@@ -87,7 +110,7 @@ function Household() {
                 Zarządzaj kontami, rolami i tym, czym każda osoba może sterować.
               </p>
             </div>
-            <Button data-add-user="" onClick={() => setEditing({ user: null })}>
+            <Button data-add-user="" onClick={() => openForm({ user: null })}>
               Dodaj użytkownika
             </Button>
           </div>
@@ -116,7 +139,7 @@ function Household() {
                       variant="neutral"
                       data-user-id={user.id}
                       aria-label={`Edytuj konto: ${user.displayName}`}
-                      onClick={() => setEditing({ user })}
+                      onClick={() => openForm({ user })}
                     >
                       Edytuj
                     </Button>
@@ -145,7 +168,7 @@ function Household() {
       {!wide && editing && (
         <BottomSheet
           title={editing.user ? `Konto: ${editing.user.displayName}` : 'Nowy użytkownik'}
-          onClose={() => setEditing(null)}
+          onClose={() => openForm(null)}
           // po zamknięciu focus wraca na przycisk, który otworzył arkusz
           returnFocus={() =>
             document.querySelector(

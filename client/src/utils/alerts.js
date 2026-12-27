@@ -1,9 +1,9 @@
 import { formatTemp } from './climate'
 
 // Progi takie jak w API budynku (tablica `alerts` z ?action=building).
-const TEMP_HIGH = 27
-const TEMP_LOW = 17
-const WINDOW_OPEN = 20 // % otwarcia; mniejsze uchylenie nie jest alertem
+export const TEMP_HIGH = 27
+export const TEMP_LOW = 17
+export const WINDOW_OPEN = 20 // % otwarcia; mniejsze uchylenie nie jest alertem
 
 const isWindowOpen = (room) => room.levels.window > WINDOW_OPEN
 

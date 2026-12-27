@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useState } from 'react'
 import Button from '../Button/Button'
 import ConfirmDialog from '../ConfirmDialog/ConfirmDialog'
 import { useToast } from '../Toast/useToast'
@@ -23,9 +23,30 @@ function getInitialPerms(user) {
   return map
 }
 
+// To, co trafia do API. Urządzenia w stałej kolejności, żeby porównanie ze stanem zapisanym nie
+// zależało od kolejności klikania.
+function toAccess({ displayName, role }, perms, rooms) {
+  return {
+    displayName: displayName.trim(),
+    role,
+    rooms:
+      role === 'admin'
+        ? 'all'
+        : rooms
+            .filter((room) => (perms[room.id]?.mode ?? 'none') !== 'none')
+            .map((room) => ({
+              roomId: room.id,
+              devices:
+                perms[room.id].mode === 'control'
+                  ? DEVICE_KEYS.filter((key) => perms[room.id].devices.includes(key))
+                  : [],
+            })),
+  }
+}
+
 // `embedded`: formularz leży w arkuszu (BottomSheet), który ma własną ramkę i tytuł,
 // więc pomijamy tu ramkę karty i powtórzony nagłówek.
-function UserForm({ user, rooms, isSelf, onSave, onCancel, embedded = false }) {
+function UserForm({ user, rooms, isSelf, onSave, onCancel, onDirtyChange, embedded = false }) {
   const uid = useId()
   const isNew = !user
   const [form, setForm] = useState(() => ({
@@ -38,6 +59,18 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, embedded = false }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [confirmBlock, setConfirmBlock] = useState(false)
+
+  const saved = { displayName: user?.displayName ?? '', role: user?.role ?? 'user' }
+  const dirty =
+    form.password !== '' ||
+    form.login !== '' ||
+    JSON.stringify(toAccess(form, perms, rooms)) !==
+      JSON.stringify(toAccess(saved, getInitialPerms(user), rooms))
+  // layout effect: rodzic wie o zmianach, zanim użytkownik zdąży nacisnąć cokolwiek dalej
+  useLayoutEffect(() => {
+    onDirtyChange(dirty)
+    return () => onDirtyChange(false)
+  }, [dirty, onDirtyChange])
 
   const setField = (field, value) => setForm({ ...form, [field]: value })
   const modeOf = (roomId) => perms[roomId]?.mode ?? 'none'
@@ -94,19 +127,7 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, embedded = false }) {
 
   function handleSubmit(e) {
     e.preventDefault()
-    const payload = {
-      displayName: form.displayName.trim(),
-      role: form.role,
-      rooms:
-        form.role === 'admin'
-          ? 'all'
-          : rooms
-              .filter((room) => modeOf(room.id) !== 'none')
-              .map((room) => ({
-                roomId: room.id,
-                devices: modeOf(room.id) === 'control' ? perms[room.id].devices : [],
-              })),
-    }
+    const payload = toAccess(form, perms, rooms)
     if (isNew) {
       payload.login = form.login.trim()
       payload.password = form.password
@@ -132,10 +153,12 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, embedded = false }) {
 
       {isNew && (
         <label className={styles.field}>
-          Login
+          Login (3–20 znaków: litery bez polskich, cyfry, _)
           <input
             value={form.login}
             required
+            pattern="[A-Za-z0-9_]{3,20}"
+            title="Od 3 do 20 znaków: litery bez polskich, cyfry i _"
             autoComplete="off"
             onChange={(e) => setField('login', e.target.value)}
           />
@@ -143,11 +166,12 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, embedded = false }) {
       )}
 
       <label className={styles.field}>
-        {isNew ? 'Hasło (min. 6 znaków)' : 'Nowe hasło (zostaw puste, aby nie zmieniać)'}
+        {isNew ? 'Hasło (min. 6 znaków)' : 'Nowe hasło (min. 6 znaków; puste = bez zmian)'}
         <input
           type="password"
           value={form.password}
           required={isNew}
+          minLength={6}
           autoComplete="new-password"
           onChange={(e) => setField('password', e.target.value)}
         />

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { api, getToken, setToken, clearToken } from '../api/client'
+import { api, getToken, setToken, clearToken, setUnauthorizedHandler } from '../api/client'
 import { IDLE_MESSAGE, isIdle, markActivity, useIdleLogout } from './idle'
 import { AuthContext } from './useAuth'
 
 const RETRY_MS = 10000
+const EXPIRED_MESSAGE =
+  'Sesja wygasła albo administrator zablokował konto. Zaloguj się ponownie.'
 
 // strona otwarta po ponad 30 minutach przerwy: zapisana sesja już się nie liczy
 const idleOnLoad = Boolean(getToken()) && isIdle()
@@ -19,6 +21,17 @@ export function AuthProvider({ children }) {
   const [attempt, setAttempt] = useState(0)
   // dlaczego użytkownik widzi ekran logowania, choć sam się nie wylogował
   const [logoutReason, setLogoutReason] = useState(idleOnLoad ? IDLE_MESSAGE : '')
+
+  // przed sprawdzeniem tokenu poniżej, które też może dostać 401
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      clearToken()
+      setUser(null)
+      setSessionError('')
+      setLogoutReason(EXPIRED_MESSAGE)
+    })
+    return () => setUnauthorizedHandler(() => {})
+  }, [])
 
   // Po odświeżeniu strony sprawdź, czy zapisany token jest jeszcze ważny. Kasuje go tylko
   // odpowiedź 401; brak połączenia albo błąd serwera nic o tokenie nie mówi, więc próbujemy dalej.
@@ -37,12 +50,7 @@ export function AuthProvider({ children }) {
         setSessionError('')
       })
       .catch((err) => {
-        if (outdated()) return
-        if (err.status === 401) {
-          clearToken()
-          setSessionError('')
-          return
-        }
+        if (outdated()) return // także po 401: handler wyżej skasował już token
         setSessionError(err.message)
         timer = setTimeout(() => setAttempt((n) => n + 1), RETRY_MS)
       })

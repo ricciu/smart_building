@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import { users } from '../data/users.js'
+import { saveUsers, users } from '../data/users.js'
 import { authenticate } from '../middleware/auth.js'
 const router = Router()
 
@@ -35,4 +35,20 @@ router.get('/me', authenticate, (req, res) => {
   const { passwordHash, ...safeUser } = req.user
   res.json(safeUser)
 })
+
+// Zmiana własnego hasła. Złe obecne hasło to 400, a nie 401: 401 oznacza dla klienta koniec sesji.
+router.post('/password', authenticate, (req, res) => {
+  const { currentPassword, newPassword } = req.body ?? {}
+  if (!bcrypt.compareSync(String(currentPassword || ''), req.user.passwordHash)) {
+    return res.status(400).json({ message: 'Obecne hasło jest nieprawidłowe' })
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 6) {
+    return res.status(400).json({ message: 'Hasło musi mieć co najmniej 6 znaków' })
+  }
+
+  const passwordHash = bcrypt.hashSync(newPassword, 10)
+  saveUsers(users.map((u) => (u.id === req.user.id ? { ...u, passwordHash } : u)))
+  res.json({ ok: true })
+})
+
 export default router

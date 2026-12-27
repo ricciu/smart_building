@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import Button from '../../components/Button/Button'
+import Disclosure from '../../components/Disclosure/Disclosure'
 import ThemeToggle from '../../components/ThemeToggle/ThemeToggle'
 import building from '../../assets/icons/building.svg'
 import styles from './Login.module.css'
@@ -101,9 +102,8 @@ function Login() {
 
         {/* Zamiast listy kont demo: pomoc dla osoby, która uruchamia system pierwszy raz albo
             zgubiła hasło. Nie ujawnia żadnych loginów ani haseł. */}
-        <details className={styles.help}>
-          <summary>Pierwsze logowanie albo nie pamiętasz hasła?</summary>
-          <ul className={styles.helpList}>
+        <Disclosure summary="Pierwsze logowanie albo nie pamiętasz hasła?">
+          <ul>
             <li>
               <strong>Pierwsze uruchomienie:</strong> zaloguj się kontem administratora, które ustawiła
               osoba uruchamiająca system, i od razu zmień jego hasło w zakładce Użytkownicy.
@@ -116,7 +116,7 @@ function Login() {
               <strong>Nie masz konta?</strong> Administrator doda je w zakładce Użytkownicy → Dodaj użytkownika.
             </li>
           </ul>
-        </details>
+        </Disclosure>
       </div>
     </div>
   )

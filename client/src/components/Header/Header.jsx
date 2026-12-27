@@ -3,21 +3,37 @@ import { Link, NavLink } from 'react-router-dom'
 import Button from '../Button/Button'
 import AlertsButton from '../AlertsButton/AlertsButton'
 import ConnectionBanner from '../ConnectionBanner/ConnectionBanner'
+import DiscardDialog from '../UnsavedGuard/DiscardDialog'
+import PasswordDialog from '../PasswordDialog/PasswordDialog'
 import IdleTimer from '../IdleTimer/IdleTimer'
 import ThemeToggle from '../ThemeToggle/ThemeToggle'
 import building from '../../assets/icons/building.svg'
 import { useAuth } from '../../auth/useAuth'
 import { useRooms } from '../../data/useRooms'
+import { hasUnsavedForms, useWarnOnUnload } from '../../hooks/useUnsaved'
+import { getEdits } from '../../utils/roomForm'
 import styles from './Header.module.css'
 
 const ROLE_LABEL = { admin: 'Administrator', user: 'Użytkownik' }
 
 function Header() {
   const { user, logout } = useAuth()
-  const { buildingName } = useRooms()
+  const { buildingName, rooms, drafts } = useRooms()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
+  const [confirmLogout, setConfirmLogout] = useState(false)
   const headerRef = useRef(null)
   const burgerRef = useRef(null)
+
+  // niezapisane zmiany w formularzach pokoi; są w kontekście, więc giną dopiero przy wylogowaniu
+  // albo odświeżeniu strony
+  const roomsDirty = rooms.some((room) => Object.keys(getEdits(room, drafts[room.id])).length > 0)
+  useWarnOnUnload(roomsDirty)
+
+  function handleLogout() {
+    if (roomsDirty || hasUnsavedForms()) setConfirmLogout(true)
+    else logout()
+  }
 
   const roleLabel = ROLE_LABEL[user.role] ?? ROLE_LABEL.user
   // konto o nazwie "Administrator" nie musi być podpisane rolą "Administrator" drugi raz
@@ -79,8 +95,20 @@ function Header() {
           </nav>
 
           <div className={styles.account}>
-            <span className={styles.who}>{who}</span>
-            <Button variant="neutral" onClick={logout}>
+            <div className={styles.person}>
+              <span className={styles.who}>{who}</span>
+              <button
+                type="button"
+                className={styles.password}
+                onClick={() => {
+                  setMenuOpen(false)
+                  setChangingPassword(true)
+                }}
+              >
+                Zmień hasło
+              </button>
+            </div>
+            <Button variant="neutral" onClick={handleLogout}>
               Wyloguj
             </Button>
           </div>
@@ -113,6 +141,10 @@ function Header() {
         <IdleTimer />
       </header>
       <ConnectionBanner />
+      {changingPassword && <PasswordDialog onClose={() => setChangingPassword(false)} />}
+      {confirmLogout && (
+        <DiscardDialog onDiscard={logout} onStay={() => setConfirmLogout(false)} />
+      )}
     </>
   )
 }

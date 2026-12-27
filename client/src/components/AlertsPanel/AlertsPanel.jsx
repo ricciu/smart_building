@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
 import Button from '../Button/Button'
+import Disclosure from '../Disclosure/Disclosure'
 import RemedyButtons from '../RemedyButtons/RemedyButtons'
 import { useRooms } from '../../data/useRooms'
 import { useModal } from '../../hooks/useModal'
-import { getActiveAlerts, groupAlerts } from '../../utils/alerts'
+import { getActiveAlerts, groupAlerts, TEMP_HIGH, TEMP_LOW, WINDOW_OPEN } from '../../utils/alerts'
 import { plural } from '../../utils/plural'
 import styles from './AlertsPanel.module.css'
 
@@ -157,6 +158,21 @@ function OpenPanel() {
               </div>
             )
           )}
+
+          <Disclosure summary="Kiedy pojawia się alert?">
+            <ul>
+              <li>
+                <strong>Alarm:</strong> ogrzewanie i klimatyzacja działają jednocześnie.
+              </li>
+              <li>
+                <strong>Uwaga:</strong> okno otwarte powyżej {WINDOW_OPEN}% przy włączonym ogrzewaniu
+                lub klimatyzacji.
+              </li>
+              <li>
+                <strong>Uwaga:</strong> temperatura powyżej {TEMP_HIGH}°C albo poniżej {TEMP_LOW}°C.
+              </li>
+            </ul>
+          </Disclosure>
         </div>
       </div>
     </div>

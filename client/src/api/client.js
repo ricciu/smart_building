@@ -5,6 +5,13 @@ export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (token) => localStorage.setItem(TOKEN_KEY, token)
 export const clearToken = () => localStorage.removeItem(TOKEN_KEY)
 
+// AuthContext podpina tu wylogowanie: 401 oznacza, że serwer nie uznaje już tego tokenu (wygasł
+// albo konto zablokowano), więc ponawianie zapytań nic nie da.
+let onUnauthorized = () => {}
+export const setUnauthorizedHandler = (handler) => {
+  onUnauthorized = handler
+}
+
 async function request(path, options = {}) {
   const token = getToken()
   let response
@@ -22,6 +29,8 @@ async function request(path, options = {}) {
   }
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
+    // zapytanie z poprzedniej sesji (inny token) nie może wylogować nowej; przy logowaniu tokenu nie ma
+    if (response.status === 401 && token && token === getToken()) onUnauthorized()
     // `status` pozwala odróżnić odrzucony token (401) od awarii; przy błędzie sieci go nie ma
     throw Object.assign(new Error(data.message || 'Coś poszło nie tak'), { status: response.status })
   }
@@ -32,6 +41,11 @@ export const api = {
   login: (login, password) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ login, password }) }),
   me: () => request('/auth/me'),
+  changePassword: (currentPassword, newPassword) =>
+    request('/auth/password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
   getRooms: () => request('/rooms'),
   getOutside: () => request('/rooms/outside'),
   updateRoom: (id, changes) =>

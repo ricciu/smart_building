@@ -121,8 +121,17 @@
 
 /* telefon: podpis z lewej, wartość z prawej */
 @media (max-width: 767px) {
+  /* alerty (albo "Brak alertów") i odświeżanie w jednym wierszu, pogoda pod nimi */
+  .bar {
+    gap: var(--space-2) var(--space-4);
+  }
+
   .alerts {
-    width: 100%;
+    flex: 1;
+  }
+
+  .stats {
+    order: 1;
   }
 
   .stats {

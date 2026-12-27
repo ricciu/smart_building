@@ -11,6 +11,11 @@
   }
 }
 
+::selection {
+  background: var(--color-selected-border);
+  color: var(--color-surface);
+}
+
 body {
   margin: 0;
   font-family: var(--font-family);

@@ -9,6 +9,7 @@ import { getEdits } from '../utils/roomForm'
 import { RoomsContext } from './useRooms'
 
 const REFRESH_MS = 10000
+const HIDDEN_REFRESH_MS = 60000 // karta w tle: rzadziej, tylko dla licznika alertów w tytule
 
 // Porównuje aktualne pokoje ze stanem alertów z poprzedniego odświeżenia.
 // `previous`: Map roomId -> Set kodów powodów, które były aktywne.
@@ -160,12 +161,23 @@ export function RoomsProvider({ children }) {
         setFloorOptions(data.floors)
       })
       .catch(() => {}) // bez nazwy nagłówek po prostu jej nie pokazuje
+    let lastLoad = Date.now()
+    const refresh = () => {
+      lastLoad = Date.now()
+      load()
+    }
     const timer = setInterval(() => {
-      if (!document.hidden) load()
+      if (!document.hidden || Date.now() - lastLoad >= HIDDEN_REFRESH_MS) refresh()
     }, REFRESH_MS)
+    // po powrocie do karty od razu świeże dane
+    const handleVisible = () => {
+      if (!document.hidden) refresh()
+    }
+    document.addEventListener('visibilitychange', handleVisible)
     return () => {
       cancelled = true
       clearInterval(timer)
+      document.removeEventListener('visibilitychange', handleVisible)
       reset()
     }
   }, [userId, load, reset])

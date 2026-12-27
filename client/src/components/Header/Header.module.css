@@ -82,6 +82,29 @@
   color: var(--color-text-secondary);
 }
 
+.person {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.password {
+  min-height: 24px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-sm);
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.password:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .menuTheme {
   display: none;
 }
@@ -228,6 +251,14 @@
     justify-content: space-between;
     padding-top: var(--space-4);
     border-top: 1px solid var(--color-border);
+  }
+
+  .person {
+    align-items: flex-start;
+  }
+
+  .password {
+    min-height: 44px;
   }
 
   .menuTheme {
