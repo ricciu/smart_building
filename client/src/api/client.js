@@ -1,4 +1,5 @@
-const API_URL = 'http://localhost:3001/api'
+// lokalnie serwer działa na osobnym porcie; po wdrożeniu (vercel.json) pod tym samym adresem
+const API_URL = import.meta.env.DEV ? 'http://localhost:3001/api' : '/api'
 const TOKEN_KEY = 'sb_token'
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
