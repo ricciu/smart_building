@@ -2,19 +2,18 @@ import DeviceIndicator from '../DeviceIndicator/DeviceIndicator'
 import ClimateIcon from '../ClimateIcon/ClimateIcon'
 import { getAlertReasons } from '../../utils/alerts'
 import { formatTemp, getClimateLine, isHumidityOutOfRange } from '../../utils/climate'
-import { describeRoom } from '../../utils/rooms'
 import styles from './RoomCard.module.css'
 
+const STATUS_LABEL = { warning: 'Uwaga', alarm: 'Alarm' }
 const DEVICE_ORDER = ['light', 'blinds', 'heating', 'ac', 'window']
 
-// Kafelek ma odpowiadać po jednym spojrzeniu: jaki jest status (ramka, a przy alarmie też plakietka), co się dzieje
+// Kafelek ma odpowiadać po jednym spojrzeniu: jaki jest status (plakietka i ramka), co się dzieje
 // (przy alercie jego przyczyna, w normie jedna linia z getClimateLine) i co jest włączone.
 // Pokazujemy tylko to, co wymaga uwagi: wyłączone urządzenia i wilgotność w normie nie zajmują miejsca.
-// `showFloor`: piętro jest potrzebne tylko tam, gdzie nie mówi o nim nagłówek grupy.
+// Piętra też nie ma, bo mówi o nim nagłówek grupy.
 function RoomCard({
   id,
   name,
-  floor,
   description,
   temperature,
   setpoint,
@@ -23,14 +22,12 @@ function RoomCard({
   devices,
   canControl,
   selected,
-  showFloor,
   unsaved,
   onClick,
 }) {
   const reasons = getAlertReasons({ temperature, devices })
   const climate = reasons.length === 0 && getClimateLine({ temperature, setpoint, devices })
   const activeDevices = DEVICE_ORDER.filter((type) => devices[type])
-  const subtitle = describeRoom({ floor: showFloor ? floor : '', description })
   const viewOnly = canControl?.length === 0
 
   return (
@@ -46,9 +43,13 @@ function RoomCard({
       <div className={styles.top}>
         <div>
           <p className={styles.name}>{name}</p>
-          {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+          {description && <p className={styles.description}>{description}</p>}
         </div>
-        {status === 'alarm' && <span className={styles.badge}>Alarm</span>}
+        {status !== 'ok' && (
+          <span className={styles.badge} data-status={status}>
+            {STATUS_LABEL[status]}
+          </span>
+        )}
       </div>
 
       <p className={styles.temp}>{formatTemp(temperature)}</p>

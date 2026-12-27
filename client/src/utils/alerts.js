@@ -113,15 +113,13 @@ export function getRemedies(room) {
   return { remedies, blocked: all.length > 0 && remedies.length === 0 }
 }
 
-// Pokoje w kolejności na panelu: najpierw te z alertem (alarmy przed ostrzeżeniami), potem
-// pozostałe piętrami, w kolejności, w jakiej przyszły z API. Piętro jest opcjonalne: dopóki żaden
-// pokój go nie ma, jest jedna grupa "Pomieszczenia".
+// Pokoje na panelu: piętrami, w kolejności, w jakiej przyszły z API. Alert nie zmienia miejsca
+// pokoju, żeby każdy był zawsze tam, gdzie użytkownik go pamięta. Piętro jest opcjonalne: dopóki
+// żaden pokój go nie ma, jest jedna grupa "Pomieszczenia".
 export function groupRooms(rooms) {
-  const alerts = getActiveAlerts(rooms).map(({ room }) => room)
-  const groups = alerts.length > 0 ? [{ key: 'attention', title: 'Wymagają uwagi', rooms: alerts }] : []
+  const groups = []
   const floors = new Map()
   for (const room of rooms) {
-    if (alerts.includes(room)) continue
     if (!floors.has(room.floor)) floors.set(room.floor, [])
     floors.get(room.floor).push(room)
   }

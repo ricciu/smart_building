@@ -120,7 +120,6 @@ function Dashboard() {
                     key={room.id}
                     {...room}
                     selected={room.id === highlightedId}
-                    showFloor={group.key === 'attention'}
                     unsaved={Object.keys(getEdits(room, drafts[room.id])).length > 0}
                     onClick={() => handleCardClick(room.id)}
                   />

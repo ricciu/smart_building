@@ -45,7 +45,7 @@
 }
 
 .name  { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
-.subtitle { overflow-wrap: anywhere; font-size: var(--font-sm); color: var(--color-text-secondary); }
+.description { overflow-wrap: anywhere; font-size: var(--font-sm); color: var(--color-text-secondary); }
 
 .temp {
   margin-top: var(--space-1);
@@ -110,6 +110,12 @@
   border-radius: var(--radius);
   font-size: var(--font-sm);
   font-weight: var(--weight-semibold);
+}
+.badge[data-status='warning'] {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+.badge[data-status='alarm'] {
   background: var(--color-alarm);
   color: var(--color-on-alarm);
 }

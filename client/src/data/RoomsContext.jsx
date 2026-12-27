@@ -112,8 +112,7 @@ export function RoomsProvider({ children }) {
         }
 
         setRooms(roomsData)
-        // Domyślny wybór ustalamy raz: kolejność pokoi zmienia się razem z alertami, a panel boczny
-        // nie może sam przeskakiwać na inny pokój.
+        // domyślnie wybrany jest pierwszy pokój na panelu
         setSelectedRoomId((id) => id ?? groupRooms(roomsData)[0]?.rooms[0].id ?? null)
         setOutside(outsideData)
         setLastUpdated(new Date())
