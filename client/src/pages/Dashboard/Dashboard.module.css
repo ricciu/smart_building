@@ -5,39 +5,32 @@
   padding: var(--space-4);
 }
 
-/* Kontener dla kafelków KPI: układ zależy od szerokości kolumny z treścią, a nie okna
-   (przy panelu bocznym ta sama szerokość okna daje węższą kolumnę niż bez niego). */
 .main {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
   min-width: 0;
-  container-type: inline-size;
 }
 
-/* zawsze 2×2 albo 4 w rzędzie, nigdy 3+1 z osieroconym kafelkiem */
-.kpi {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+.group {
+  margin-top: var(--space-6);
 }
 
-@container (min-width: 980px) {
-  .kpi {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.groupTitle {
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
 }
 
 .rooms {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: var(--space-4);
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
 }
 
 .sectionTitle {
   font-size: var(--font-xl);
-  font-weight: 400;
+  font-weight: var(--weight-semibold);
 }
 
 .sectionSub {
@@ -45,7 +38,7 @@
   color: var(--color-text-secondary);
 }
 
-/* tytuł z licznikiem i odświeżaniem w jednym wierszu, legenda pod spodem */
+/* tytuł z licznikiem i odświeżaniem w jednym wierszu */
 .sectionHead {
   display: flex;
   flex-direction: column;
@@ -89,7 +82,7 @@
 }
 
 .refreshButton:focus-visible {
-  outline: 2px solid var(--color-selected-border);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -121,10 +114,6 @@
     gap: var(--space-3);
   }
 
-  .kpi {
-    gap: var(--space-3);
-  }
-
   /* przy samej godzinie obok ikony odświeżania mieści się to w jednym wierszu z tytułem */
   .sectionTitleRow {
     align-items: center;
@@ -152,8 +141,8 @@
 
   .aside {
     position: sticky;
-    top: var(--space-4);
-    max-height: calc(100dvh - var(--space-4) - var(--alerts-clearance));
+    top: calc(var(--header-height) + var(--space-8));
+    max-height: calc(100dvh - var(--header-height) - 2 * var(--space-8));
     overflow-y: auto;
     border-radius: var(--radius);
   }

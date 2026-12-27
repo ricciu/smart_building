@@ -1,19 +1,16 @@
 import { useState } from 'react'
 import Header from '../../components/Header/Header'
-import StatCard from '../../components/StatCard/StatCard'
+import SummaryBar from '../../components/SummaryBar/SummaryBar'
 import RoomCard from '../../components/RoomCard/RoomCard'
 import RoomDetail from '../../components/RoomDetail/RoomDetail'
 import BottomSheet from '../../components/BottomSheet/BottomSheet'
-import Legend from '../../components/Legend/Legend'
 import RenameHint from '../../components/RenameHint/RenameHint'
 import { useAuth } from '../../auth/useAuth'
 import { useRooms } from '../../data/useRooms'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { getEdits } from '../../utils/roomForm'
+import { groupRooms } from '../../utils/alerts'
 import { plural } from '../../utils/plural'
-import cloudSun from '../../assets/icons/cloud-sun.svg'
-import droplet from '../../assets/icons/droplet.svg'
-import thermometer from '../../assets/icons/thermometer.svg'
-import bell from '../../assets/icons/bell.svg'
 import refreshIcon from '../../assets/icons/refresh.svg'
 import styles from './Dashboard.module.css'
 
@@ -32,9 +29,10 @@ function Dashboard() {
     outside,
     lastUpdated,
     loading,
-    error,
     reload,
     saveRoom,
+    drafts,
+    openAlerts,
     selectedRoomId,
     selectRoom,
     roomSheetOpen,
@@ -60,16 +58,17 @@ function Dashboard() {
     setHintDismissed(true)
   }
 
-  // Brak wybranego (albo zniknął z listy) pokoju: na szerokim ekranie pierwszy z listy,
+  const groups = groupRooms(rooms)
+  // Wybrany pokój zniknął z listy: na szerokim ekranie pierwszy z listy,
   // na wąskim nic (arkusz ma się otworzyć dopiero po kliknięciu kafelka).
-  const selected = rooms.find((room) => room.id === selectedRoomId) ?? (wide ? rooms[0] : undefined)
+  const selected = rooms.find((room) => room.id === selectedRoomId) ?? (wide ? groups[0]?.rooms[0] : undefined)
   // pokój otwarty w arkuszu; na szerokim ekranie arkusza nie ma
   const sheetRoom = !wide && roomSheetOpen ? selected : undefined
   const highlightedId = wide ? selected?.id : sheetRoom?.id
-  const alertCount = rooms.filter((room) => room.status !== 'ok').length
+  const alertRooms = rooms.filter((room) => room.status !== 'ok')
   const avgTemp = rooms.length
     ? (rooms.reduce((sum, room) => sum + Number(room.temperature), 0) / rooms.length).toFixed(1)
-    : '–'
+    : null
   const showRenameHint =
     user.role === 'admin' &&
     !hintDismissed &&
@@ -92,22 +91,19 @@ function Dashboard() {
       <Header />
       <div className={styles.content}>
         <main className={styles.main}>
-          {showRenameHint && <RenameHint onDismiss={dismissHint} />}
-
-          <section className={styles.kpi} aria-label="Podsumowanie budynku">
-            <StatCard
-              icon={cloudSun}
-              label="Temperatura zewnętrzna"
-              value={outside ? `${outside.temperature}°C` : '–'}
-            />
-            <StatCard
-              icon={droplet}
-              label="Wilgotność zewnętrzna"
-              value={outside ? `${outside.humidity}%` : '–'}
-            />
-            <StatCard icon={thermometer} label="Średnia temp. w budynku" value={`${avgTemp}°C`} />
-            <StatCard icon={bell} label="Aktywne alerty" value={alertCount} />
-          </section>
+          <SummaryBar
+            alertCount={lastUpdated ? alertRooms.length : null}
+            level={
+              alertRooms.length === 0
+                ? 'none'
+                : alertRooms.some((room) => room.status === 'alarm')
+                  ? 'alarm'
+                  : 'warning'
+            }
+            outside={outside}
+            avgTemp={avgTemp}
+            onShowAlerts={openAlerts}
+          />
 
           <section>
             <div className={styles.sectionHead}>
@@ -116,9 +112,12 @@ function Dashboard() {
                   <h2 className={styles.sectionTitle}>
                     {user.role === 'admin' ? 'Pomieszczenia' : 'Moje pomieszczenia'}
                   </h2>
-                  <p className={styles.sectionSub}>
-                    {rooms.length} {plural(rooms.length, 'pomieszczenie', 'pomieszczenia', 'pomieszczeń')}
-                  </p>
+                  {lastUpdated && (
+                    <p className={styles.sectionSub}>
+                      {rooms.length} {plural(rooms.length, 'pomieszczenie', 'pomieszczenia', 'pomieszczeń')}.
+                      Kafelki pokazują tylko włączone urządzenia.
+                    </p>
+                  )}
                 </div>
                 {/* dane i tak odświeżają się same co 10 s; przycisk jest tylko "na życzenie" */}
                 <div className={styles.refresh}>
@@ -140,27 +139,33 @@ function Dashboard() {
                   </button>
                 </div>
               </div>
-              <Legend />
+              {showRenameHint && <RenameHint onDismiss={dismissHint} />}
             </div>
 
             {loading && <p className={styles.sectionSub}>Ładowanie pomieszczeń…</p>}
-            {error && <p className={styles.sectionSub}>Nie udało się pobrać danych: {error}</p>}
 
-            <div className={styles.rooms}>
-              {rooms.map((room) => (
-                <RoomCard
-                  key={room.id}
-                  {...room}
-                  selected={room.id === highlightedId}
-                  onClick={() => handleCardClick(room.id)}
-                />
-              ))}
-            </div>
+            {groups.map((group) => (
+              <section key={group.key} className={styles.group} aria-label={group.title}>
+                <h3 className={styles.groupTitle}>{group.title}</h3>
+                <div className={styles.rooms}>
+                  {group.rooms.map((room) => (
+                    <RoomCard
+                      key={room.id}
+                      {...room}
+                      selected={room.id === highlightedId}
+                      showFloor={group.key === 'attention'}
+                      unsaved={Object.keys(getEdits(room, drafts[room.id])).length > 0}
+                      onClick={() => handleCardClick(room.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
           </section>
         </main>
 
         {wide && (
-          <aside className={styles.aside}>
+          <aside className={styles.aside} aria-label="Sterowanie pomieszczeniem">
             {selected && <RoomDetail key={selected.id} room={selected} onSave={handleSave} />}
           </aside>
         )}

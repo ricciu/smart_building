@@ -1,22 +1,45 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import styles from './ToastHost.module.css'
 
 const LIFETIME_MS = 4000
 const ERROR_LIFETIME_MS = 6000
+const ACTION_LIFETIME_MS = 8000 // czas na decyzję, czy kliknąć "Cofnij"
 
 function ToastItem({ toast, onDismiss }) {
-  const { id, type, text, shown } = toast
-  const lifetime = type === 'error' ? ERROR_LIFETIME_MS : LIFETIME_MS
+  const { id, type, text, action, shown } = toast
+  const [paused, setPaused] = useState(false)
+  const lifetime = action ? ACTION_LIFETIME_MS : type === 'error' ? ERROR_LIFETIME_MS : LIFETIME_MS
 
-  // `shown` w zależnościach: podmiana tekstu toastu startuje odliczanie od nowa
+  // `shown` w zależnościach: podmiana tekstu toastu startuje odliczanie od nowa.
+  // Pod kursorem i z focusem w środku toast czeka.
   useEffect(() => {
+    if (paused) return
     const timer = setTimeout(() => onDismiss(id), lifetime)
     return () => clearTimeout(timer)
-  }, [id, shown, lifetime, onDismiss])
+  }, [id, shown, lifetime, paused, onDismiss])
 
   return (
-    <div className={styles.toast} data-type={type}>
+    <div
+      className={styles.toast}
+      data-type={type}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
       <p className={styles.text}>{text}</p>
+      {action && (
+        <button
+          type="button"
+          className={styles.action}
+          onClick={() => {
+            onDismiss(id)
+            action.onClick()
+          }}
+        >
+          {action.label}
+        </button>
+      )}
       <button type="button" className={styles.close} aria-label="Zamknij" onClick={() => onDismiss(id)}>
         ×
       </button>

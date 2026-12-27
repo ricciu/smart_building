@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Button from '../Button/Button'
 import Toggle from '../Toggle/Toggle'
 import Slider from '../Slider/Slider'
+import RemedyButtons from '../RemedyButtons/RemedyButtons'
 import { useToast } from '../Toast/useToast'
+import { useRooms } from '../../data/useRooms'
+import { getAlertReasons } from '../../utils/alerts'
+import { getEdits, getInitial } from '../../utils/roomForm'
 import styles from './RoomDetail.module.css'
 
 const STATUS_LABEL = { ok: 'Brak alertów', warning: 'Uwaga', alarm: 'Alarm' }
@@ -14,21 +18,6 @@ const DEFAULT_LEVEL = { brightness: 70, power: 60 }
 // Jeden klucz: toast po zapisie (sukces albo błąd) podmienia poprzedni, zamiast się nawarstwiać.
 const TOAST_KEY = 'room-form'
 
-// Wartości wyjściowe formularza to to, co jest teraz w budynku (łącznie z poziomami suwaków).
-function getInitial(room) {
-  const levels = room.levels ?? {}
-  return {
-    setpoint: Number(room.setpoint),
-    lightOn: room.devices.light,
-    brightness: levels.brightness ?? 0,
-    blinds: levels.blinds ?? (room.devices.blinds ? 100 : 0),
-    heatingOn: room.devices.heating,
-    power: levels.power ?? 0,
-    acOn: room.devices.ac,
-    windowOpen: levels.window ?? (room.devices.window ? 100 : 0),
-  }
-}
-
 function formatUpdated(iso) {
   const date = iso ? new Date(iso) : null
   return date && !Number.isNaN(date.getTime()) ? date.toLocaleTimeString('pl-PL') : null
@@ -37,24 +26,23 @@ function formatUpdated(iso) {
 // `embedded`: formularz leży w arkuszu (BottomSheet), który ma własną ramkę i nagłówek
 // z nazwą pokoju, więc pomijamy tu ramkę i powtórzony tytuł.
 function RoomDetail({ room, onSave, embedded = false }) {
-  // Trzymamy tylko to, co użytkownik zmienił (`edits`); reszta pola pochodzi z aktualnych
+  // Trzymamy tylko to, co użytkownik zmienił (`edits`, w kontekście, więc przetrwa zmianę pokoju); reszta pola pochodzi z aktualnych
   // danych pokoju. Dzięki temu odświeżenie co 10 s nie zostawia w formularzu nieaktualnych
   // wartości, a "niezapisane zmiany" oznaczają dokładnie to, co użytkownik ruszył.
   const base = getInitial(room)
-  const [edits, setEdits] = useState({})
+  const { drafts, updateDraft } = useRooms()
+  const edits = getEdits(room, drafts[room.id])
   const [saving, setSaving] = useState(false)
   const toast = useToast()
+  const cardRef = useRef(null)
+  const reasons = getAlertReasons(room)
   const form = { ...base, ...edits }
   const dirty = Object.keys(edits).length > 0
 
-  // zmiana pól formularza; wartość równa tej w budynku przestaje być "zmianą"
   function change(patch) {
-    setEdits((prev) => {
-      const next = { ...prev, ...patch }
-      for (const key of Object.keys(patch)) if (next[key] === base[key]) delete next[key]
-      return next
-    })
+    updateDraft(room, (draft) => ({ ...draft, ...patch }))
   }
+  const discard = () => updateDraft(room, () => ({}))
 
   function toggleLight(on) {
     change({
@@ -89,7 +77,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
           window: form.windowOpen,
         },
       })
-      setEdits({})
+      discard()
       toast.success(`Zapisano zmiany w: ${room.name}`, { key: TOAST_KEY })
     } catch (err) {
       toast.error(err.message, { key: TOAST_KEY })
@@ -101,7 +89,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
   const updated = formatUpdated(room.updatedAt)
 
   return (
-    <section className={styles.card} data-embedded={embedded}>
+    <section ref={cardRef} tabIndex={-1} className={styles.card} data-embedded={embedded}>
       <header className={styles.header}>
         <div>
           {!embedded && <h2 className={styles.name}>{room.name}</h2>}
@@ -114,6 +102,19 @@ function RoomDetail({ room, onSave, embedded = false }) {
           {STATUS_LABEL[room.status]}
         </span>
       </header>
+
+      {/* przyczyna alertu i naprawa tam, gdzie użytkownik już jest; po naprawie blok znika, więc
+          focus przechodzi na formularz */}
+      {reasons.length > 0 && (
+        <div className={styles.problem} data-status={room.status}>
+          <ul className={styles.reasons}>
+            {reasons.map((reason) => (
+              <li key={reason.code}>{reason.text}</li>
+            ))}
+          </ul>
+          <RemedyButtons room={room} primary onFixed={() => cardRef.current?.focus()} />
+        </div>
+      )}
 
       {viewOnly && (
         <p className={styles.note}>Masz tylko podgląd tego pomieszczenia.</p>
@@ -233,7 +234,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
             {dirty ? 'Niezapisane zmiany' : ''}
           </p>
           <div className={styles.actions}>
-            <Button variant="neutral" disabled={!dirty || saving} onClick={() => setEdits({})}>
+            <Button variant="neutral" disabled={!dirty || saving} onClick={discard}>
               Anuluj
             </Button>
             <Button disabled={!dirty || saving} onClick={handleSave}>

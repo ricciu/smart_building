@@ -78,7 +78,7 @@
 }
 
 .field input:focus-visible {
-  outline: 2px solid var(--color-selected-border);
+  outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }
 
@@ -112,7 +112,7 @@
 }
 
 .reveal:focus-visible {
-  outline: 2px solid var(--color-selected-border);
+  outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }
 
@@ -129,7 +129,7 @@
 }
 
 .help summary:focus-visible {
-  outline: 2px solid var(--color-selected-border);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

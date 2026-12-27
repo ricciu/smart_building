@@ -52,7 +52,7 @@
 }
 
 .item[data-blocked='true'] {
-  opacity: 0.6;
+  background: transparent; /* bez opacity: tekst i "Edytuj" muszą zostać czytelne */
 }
 
 .itemTop {
@@ -125,8 +125,8 @@
   /* formularz uprawnień jest długi: panel przewija się sam i zostaje na ekranie przy przewijaniu listy */
   .aside {
     position: sticky;
-    top: var(--space-4);
-    max-height: calc(100dvh - var(--space-4) - var(--alerts-clearance));
+    top: calc(var(--header-height) + var(--space-8));
+    max-height: calc(100dvh - var(--header-height) - 2 * var(--space-8));
     overflow-y: auto;
     border-radius: var(--radius);
   }

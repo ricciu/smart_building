@@ -13,26 +13,27 @@ export function ToastProvider({ children }) {
     setToasts((prev) => prev.filter((item) => item.id !== id))
   }, [])
 
-  const show = useCallback((type, text, key) => {
+  const show = useCallback((type, text, { key, action } = {}) => {
     const id = nextId.current++
     setToasts((prev) => {
       const same = key === undefined ? undefined : prev.find((item) => item.key === key)
       // `shown` rośnie przy każdej podmianie, dzięki czemu toast dostaje nowe 4 s
       if (same) {
         return prev.map((item) =>
-          item === same ? { ...item, type, text, shown: item.shown + 1 } : item
+          item === same ? { ...item, type, text, action, shown: item.shown + 1 } : item
         )
       }
-      return [...prev, { id, key, type, text, shown: 0 }].slice(-MAX_TOASTS)
+      return [...prev, { id, key, type, text, action, shown: 0 }].slice(-MAX_TOASTS)
     })
   }, [])
 
   // Obiekt jest stały między renderami, więc można go bezpiecznie dawać do zależności efektów.
   const api = useMemo(
     () => ({
-      info: (text, options) => show('info', text, options?.key),
-      success: (text, options) => show('success', text, options?.key),
-      error: (text, options) => show('error', text, options?.key),
+      info: (text, options) => show('info', text, options),
+      success: (text, options) => show('success', text, options),
+      warning: (text, options) => show('warning', text, options),
+      error: (text, options) => show('error', text, options),
     }),
     [show]
   )

@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import Button from '../Button/Button'
+import ConfirmDialog from '../ConfirmDialog/ConfirmDialog'
 import { useToast } from '../Toast/useToast'
 import { DEVICE_LABELS, DEVICE_KEYS } from './deviceLabels'
 import styles from './UserForm.module.css'
@@ -36,6 +37,7 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, embedded = false }) {
   const [perms, setPerms] = useState(() => getInitialPerms(user))
   const toast = useToast()
   const [busy, setBusy] = useState(false)
+  const [confirmBlock, setConfirmBlock] = useState(false)
 
   const setField = (field, value) => setForm({ ...form, [field]: value })
   const modeOf = (roomId) => perms[roomId]?.mode ?? 'none'
@@ -81,6 +83,15 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, embedded = false }) {
     }
   }
 
+  // Blokada wylogowuje tę osobę przy następnym zapytaniu, więc pytamy; odblokowanie działa od razu.
+  async function handleBlock() {
+    await run(
+      { blocked: !user.blocked },
+      `${user.blocked ? 'Odblokowano' : 'Zablokowano'} konto: ${user.displayName}`
+    )
+    setConfirmBlock(false)
+  }
+
   function handleSubmit(e) {
     e.preventDefault()
     const payload = {
@@ -107,7 +118,7 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, embedded = false }) {
 
   return (
     <form className={styles.form} data-embedded={embedded} onSubmit={handleSubmit}>
-      {!embedded && <h2 className={styles.title}>{isNew ? 'Nowy domownik' : 'Edytuj konto'}</h2>}
+      {!embedded && <h2 className={styles.title}>{isNew ? 'Nowy użytkownik' : 'Edytuj konto'}</h2>}
 
       <label className={styles.field}>
         Nazwa wyświetlana
@@ -221,20 +232,40 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, embedded = false }) {
         </fieldset>
       )}
 
-      {/* Przyciski zostają na dole widocznego obszaru (sticky), więc "Zapisz" nie ucieka pod długą listą. */}
-      <div className={styles.actions}>
-        {!isNew && (
+      {/* z dala od "Zapisz"; własnego konta nie można zablokować */}
+      {!isNew && !isSelf && (
+        <div className={styles.block}>
+          <p className={styles.note}>
+            {user.blocked
+              ? 'To konto jest zablokowane i nie może się zalogować.'
+              : 'Zablokowana osoba od razu traci dostęp. Konto i uprawnienia zostają.'}
+          </p>
           <Button
             type="button"
             variant="neutral"
-            disabled={busy || isSelf}
-            onClick={() =>
-              run({ blocked: !user.blocked }, user.blocked ? 'Konto odblokowane' : 'Konto zablokowane')
-            }
+            disabled={busy}
+            onClick={() => (user.blocked ? handleBlock() : setConfirmBlock(true))}
           >
-            {user.blocked ? 'Odblokuj konto' : 'Zablokuj konto'}
+            {user.blocked ? 'Odblokuj konto' : 'Zablokuj konto…'}
           </Button>
-        )}
+        </div>
+      )}
+
+      {confirmBlock && (
+        <ConfirmDialog
+          title={`Zablokować konto: ${user.displayName}?`}
+          confirmLabel="Zablokuj"
+          danger
+          busy={busy}
+          onConfirm={handleBlock}
+          onCancel={() => setConfirmBlock(false)}
+        >
+          <p>Ta osoba od razu straci dostęp do aplikacji. Konto możesz później odblokować.</p>
+        </ConfirmDialog>
+      )}
+
+      {/* Przyciski zostają na dole widocznego obszaru (sticky), więc "Zapisz" nie ucieka pod długą listą. */}
+      <div className={styles.actions}>
         {/* w arkuszu zamyka go już "×" w nagłówku, więc drugi przycisk tylko zabierałby miejsce */}
         {!embedded && (
           <Button type="button" variant="neutral" onClick={onCancel}>

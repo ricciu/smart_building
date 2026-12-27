@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import Button from '../Button/Button'
 import styles from './RenameHint.module.css'
 
 // Podpowiedź przy pierwszym uruchomieniu: pomieszczenia mają jeszcze nazwy domyślne
@@ -7,20 +6,14 @@ import styles from './RenameHint.module.css'
 function RenameHint({ onDismiss }) {
   return (
     <div className={styles.hint} role="note">
-      <div className={styles.text}>
-        <p className={styles.title}>Nadaj pomieszczeniom własne nazwy</p>
-        <p className={styles.sub}>
-          Wszystkie pomieszczenia mają jeszcze nazwy domyślne (Pokój 1, Pokój 2…). Z własnymi nazwami,
-          np. „Salon” czy „Sypialnia”, domownicy szybciej znajdą właściwy pokój.
-        </p>
-      </div>
+      <p>Pomieszczenia mają jeszcze domyślne nazwy.</p>
       <div className={styles.actions}>
-        <Link to="/settings" className={styles.link}>
-          Przejdź do Ustawień
+        <Link to="/settings" className={styles.action}>
+          Zmień nazwy
         </Link>
-        <Button variant="neutral" onClick={onDismiss}>
+        <button type="button" className={styles.action} onClick={onDismiss}>
           Ukryj
-        </Button>
+        </button>
       </div>
     </div>
   )

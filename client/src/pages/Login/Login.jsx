@@ -43,7 +43,7 @@ function Login() {
           <h1 className={styles.title}>Smart Building</h1>
         </div>
         <p className={styles.hint}>
-          Zaloguj się, aby sprawdzić warunki w domu lub zarządzać budynkiem.
+          Zaloguj się, aby sprawdzić warunki i sterować pomieszczeniami.
         </p>
 
         <form className={styles.form} onSubmit={handleSubmit}>
@@ -100,14 +100,14 @@ function Login() {
           <ul className={styles.helpList}>
             <li>
               <strong>Pierwsze uruchomienie:</strong> zaloguj się kontem administratora, które ustawiła
-              osoba uruchamiająca system, i od razu zmień jego hasło w zakładce Domownicy.
+              osoba uruchamiająca system, i od razu zmień jego hasło w zakładce Użytkownicy.
             </li>
             <li>
-              <strong>Nie pamiętasz hasła?</strong> Poproś administratora o ustawienie nowego (Domownicy →
+              <strong>Nie pamiętasz hasła?</strong> Poproś administratora o ustawienie nowego (Użytkownicy →
               Edytuj konto).
             </li>
             <li>
-              <strong>Nie masz konta?</strong> Administrator doda je w zakładce Domownicy → Dodaj domownika.
+              <strong>Nie masz konta?</strong> Administrator doda je w zakładce Użytkownicy → Dodaj użytkownika.
             </li>
           </ul>
         </details>

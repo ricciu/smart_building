@@ -4,7 +4,8 @@ import { api } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 import { useToast } from '../components/Toast/useToast'
 import AlarmDialog from '../components/AlarmDialog/AlarmDialog'
-import { getStatus, getAlertReasons } from '../utils/alerts'
+import { getStatus, getAlertReasons, groupRooms } from '../utils/alerts'
+import { getEdits } from '../utils/roomForm'
 import { RoomsContext } from './useRooms'
 
 const REFRESH_MS = 10000
@@ -47,6 +48,9 @@ export function RoomsProvider({ children }) {
   const [lastUpdated, setLastUpdated] = useState(null) // Date ostatniego udanego pobrania pokoi
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  // Niezapisane zmiany z formularzy pokoi: { [roomId]: pola }. Leżą tu, a nie w RoomDetail, żeby
+  // przełączenie pokoju albo zamknięcie arkusza ich nie kasowało.
+  const [drafts, setDrafts] = useState({})
   const [alarms, setAlarms] = useState([]) // kolejka alarmów czekających na okno
 
   // Wybrany pokój trzymamy tu, a nie w Dashboardzie. To najprostszy sposób, żeby okno
@@ -71,7 +75,7 @@ export function RoomsProvider({ children }) {
   // Refy zamiast stanu: ich zmiana nie powoduje przerysowań.
   const latestRequest = useRef(0) // numer ostatniego zapytania; starsze odpowiedzi są odrzucane
   const knownAlerts = useRef(null) // Map z detectNewAlerts; null = brak stanu odniesienia
-  const reportedError = useRef('') // żeby ten sam błąd nie wyskakiwał co 10 s
+  const showRoomRef = useRef(null) // showRoom dla toastów; `load` nie może od niego zależeć (patrz niżej)
   const alarmSeq = useRef(0)
 
   const load = useCallback(() => {
@@ -97,16 +101,19 @@ export function RoomsProvider({ children }) {
                 text: reason.text,
               })
             } else {
-              // toast ma tylko info/success/error; ostrzeżenie dostaje czerwony
-              toast.error(`Nowy alert: ${room.name}. ${reason.text}`)
+              toast.warning(`${room.name}: ${reason.text}`, {
+                action: { label: 'Pokaż', onClick: () => showRoomRef.current(room.id) },
+              })
             }
           }
           if (newAlarms.length > 0) setAlarms((queue) => [...queue, ...newAlarms])
           if (fresh.length > 0) setNewAlertTick((tick) => tick + 1)
         }
 
-        reportedError.current = ''
         setRooms(roomsData)
+        // Domyślny wybór ustalamy raz: kolejność pokoi zmienia się razem z alertami, a panel boczny
+        // nie może sam przeskakiwać na inny pokój.
+        setSelectedRoomId((id) => id ?? groupRooms(roomsData)[0]?.rooms[0].id ?? null)
         setOutside(outsideData)
         setLastUpdated(new Date())
         setError('')
@@ -115,11 +122,7 @@ export function RoomsProvider({ children }) {
       .catch((err) => {
         if (ticket !== latestRequest.current) return
         setError(err.message)
-        setLoading(false)
-        if (reportedError.current !== err.message) {
-          reportedError.current = err.message
-          toast.error(`Nie udało się pobrać danych: ${err.message}`)
-        }
+        setLoading(false) // o błędzie mówi stały pasek pod nagłówkiem (ConnectionBanner)
       })
   }, [toast])
 
@@ -128,8 +131,8 @@ export function RoomsProvider({ children }) {
   const reset = useCallback(() => {
     latestRequest.current++
     knownAlerts.current = null
-    reportedError.current = ''
     setRooms([])
+    setDrafts({})
     setOutside(null)
     setBuildingName('')
     setLastUpdated(null)
@@ -173,12 +176,27 @@ export function RoomsProvider({ children }) {
   }, [])
 
   // Błąd leci dalej do wywołującego (RoomDetail pokazuje go w toaście).
-  const saveRoom = useCallback(async (id, changes) => {
+  // `quiet`: alerty wynikające z tej zmiany są znane użytkownikowi (naprawa albo jej cofnięcie),
+  // więc następne odświeżenie nie zgłasza ich jako nowych.
+  const saveRoom = useCallback(async (id, changes, { quiet = false } = {}) => {
     const updated = await api.updateRoom(id, changes)
     // odpowiedź odświeżenia wysłanego przed zapisem miałaby jeszcze stary pokój
     latestRequest.current++
+    if (quiet) {
+      knownAlerts.current?.set(id, new Set(getAlertReasons(updated).map((reason) => reason.code)))
+    }
     setRooms((prev) => prev.map((room) => (room.id === updated.id ? updated : room)))
     return updated
+  }, [])
+
+  // `update` dostaje dotychczasowe zmiany pokoju i zwraca nowe; wartości równe tym w budynku
+  // przestają być zmianą.
+  const updateDraft = useCallback((room, update) => {
+    setDrafts((prev) => {
+      const next = { ...prev, [room.id]: getEdits(room, update(prev[room.id] ?? {})) }
+      if (Object.keys(next[room.id]).length === 0) delete next[room.id]
+      return next
+    })
   }, [])
 
   const alarm = alarms[0]
@@ -196,6 +214,11 @@ export function RoomsProvider({ children }) {
     },
     [navigate]
   )
+  // `navigate` zmienia się przy każdej zmianie adresu, więc gdyby `load` zależało od showRoom,
+  // każde przejście między stronami czyściłoby dane i zaczynało odpytywanie od nowa.
+  useEffect(() => {
+    showRoomRef.current = showRoom
+  }, [showRoom])
   const showAlarmRoom = useCallback(() => {
     showRoom(alarms[0].roomId)
     setAlarms((queue) => queue.slice(1))
@@ -224,6 +247,8 @@ export function RoomsProvider({ children }) {
       error,
       reload: load,
       saveRoom,
+      drafts,
+      updateDraft,
       selectedRoomId,
       selectRoom: setSelectedRoomId,
       showRoom,
@@ -245,6 +270,8 @@ export function RoomsProvider({ children }) {
       error,
       load,
       saveRoom,
+      drafts,
+      updateDraft,
       selectedRoomId,
       showRoom,
       roomSheetOpen,
@@ -263,6 +290,7 @@ export function RoomsProvider({ children }) {
       {alarm && !alertsOpen && (
         <AlarmDialog
           key={alarm.id}
+          room={rooms.find((room) => room.id === alarm.roomId)}
           roomName={alarm.roomName}
           reason={alarm.text}
           pending={alarms.length - 1}

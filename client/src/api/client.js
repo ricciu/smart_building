@@ -7,15 +7,24 @@ export const clearToken = () => localStorage.removeItem(TOKEN_KEY)
 
 async function request(path, options = {}) {
   const token = getToken()
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  })
+  let response
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    })
+  } catch {
+    // fetch odrzuca tylko błędy sieci, z angielskim komunikatem przeglądarki ("Failed to fetch")
+    throw new Error('Brak połączenia z serwerem')
+  }
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.message || 'Coś poszło nie tak')
+  if (!response.ok) {
+    // `status` pozwala odróżnić odrzucony token (401) od awarii; przy błędzie sieci go nie ma
+    throw Object.assign(new Error(data.message || 'Coś poszło nie tak'), { status: response.status })
+  }
   return data
 }
 

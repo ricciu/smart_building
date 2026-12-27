@@ -4,7 +4,7 @@
   --color-surface: #ffffff;
   --color-border: #d9d9d9;
   --color-text: #1e1e1e;
-  --color-text-secondary: #666666; /* min. 4,5:1 także na tle #f5f5f5 i zaznaczonego kafelka */
+  --color-text-secondary: #636363; /* min. 4,5:1 także na tle strony, zaznaczonego kafelka i --color-neutral */
   --color-text-muted: #b3b3b3;
   --color-control-off: #8a8a8a; /* tło wyłączonego przełącznika: min. 3:1 względem powierzchni */
   --color-primary: #2c2c2c;
@@ -15,11 +15,13 @@
   /* statusy (z komponentu Alert Item) */
   --color-critical-bg: #fee9e7;
   --color-critical-border: #900b09;
-  --color-warning-bg: #fffbeb;
-  --color-warning-border: #522504;
+  --color-warning-bg: #fef0c7;
+  --color-warning-border: #b45309; /* bursztyn: ramki i akcenty */
+  --color-warning-text: #7c3a06; /* tekst na --color-warning-bg i na powierzchni */
   --color-success-text: #02542d;
   --color-selected-bg: #F0F4FF;
-  --color-selected-border: #900B09;
+  --color-selected-border: #2f62c4; /* zaznaczenie jest niebieskie; czerwony = alarm albo błąd */
+  --color-focus: var(--color-text); /* obwódka fokusu, jedna w całej aplikacji */
   --color-alarm: #D4130F; /* biały tekst na nim i on sam jako tekst na jasnych tłach: min. 4,5:1 */
   --color-success-bg: #CFF7D3;
   --color-on-alarm: #ffffff;
@@ -44,13 +46,14 @@
   --space-8: 32px;
   --radius: 8px;
 
+  /* nagłówek na szerokim ekranie jest przyklejony; panele boczne zaczynają się pod nim */
+  --header-height: 80px;
+
   /* średnica pływającego dzwonka; toasty odsuwają się od dołu o tyle, żeby go nie zasłaniać */
   --alerts-button-size: 56px;
-  /* miejsce od dołu okna zajęte przez pływający dzwonek (rozmiar + odstępy); przyklejone panele
-     boczne kończą się nad nim, żeby ich przyciski nie chowały się pod dzwonkiem */
+  /* miejsce od dołu okna zajęte przez pływający dzwonek (rozmiar + odstępy) */
   --alerts-clearance: calc(var(--alerts-button-size) + 2 * var(--space-4));
 
-  --device-border: #2C2C2C;
   --device-light-bg: #FFF4CC;
   --device-blinds-bg: #DCFCE7;
   --device-heating-bg: #FFE4D1;
@@ -68,7 +71,6 @@
 
   /* przełącznik motywu */
   --theme-toggle-icon: #b45309;
-  --theme-toggle-glow: rgba(245, 158, 11, 0.35);
 }
 
 [data-theme='dark'] {
@@ -89,7 +91,8 @@
   --color-critical-bg: #40191a;
   --color-critical-border: #ff9b95;
   --color-warning-bg: #3a2e12;
-  --color-warning-border: #ffd48a;
+  --color-warning-border: #e0a63f;
+  --color-warning-text: #ffd48a;
   --color-success-text: #7ee2a8;
   --color-success-bg: #10361f;
   --color-selected-bg: #1d2a44;
@@ -98,7 +101,6 @@
   --color-on-alarm: #1a0605;
   --color-overlay: rgba(0, 0, 0, 0.65);
 
-  --device-border: #e8eaed;
   --device-light-bg: #4a3f16;
   --device-blinds-bg: #163a26;
   --device-heating-bg: #4a2f1c;
@@ -110,5 +112,4 @@
   --icon-accent-filter: brightness(1.7);
 
   --theme-toggle-icon: #c7d2fe;
-  --theme-toggle-glow: rgba(165, 180, 252, 0.35);
 }

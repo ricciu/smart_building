@@ -10,7 +10,8 @@ export function getStatus(room) {
 // Powody alertu, zgodne z regułami getStatus.
 // `code` to stały identyfikator powodu (treść `text` zawiera temperaturę, która się zmienia),
 // po nim wykrywamy, że powód pojawił się na nowo i grupujemy pokoje z tym samym problemem.
-// `label` to ogólna nazwa problemu (bez liczb), `detail` wartość specyficzna dla pokoju.
+// `label` to ogólna nazwa problemu (bez liczb), `short` jej wersja na kafelek pokoju,
+// `detail` wartość specyficzna dla pokoju.
 export function getAlertReasons(room) {
   const { heating, ac, window } = room.devices
   const temp = Number(room.temperature)
@@ -18,19 +19,20 @@ export function getAlertReasons(room) {
 
   if (heating && ac) {
     const text = 'Ogrzewanie i klimatyzacja działają jednocześnie'
-    reasons.push({ code: 'heating-ac', level: 'alarm', label: text, text })
+    reasons.push({ code: 'heating-ac', level: 'alarm', label: text, short: 'Grzeje i chłodzi naraz', text })
   }
   if (window && (heating || ac)) {
     const label = `Okno otwarte przy włączonym ${heating ? 'ogrzewaniu' : 'klimatyzacji'}`
-    reasons.push({ code: heating ? 'window-heating' : 'window-ac', level: 'warning', label, text: label })
+    const short = `Okno otwarte, ${heating ? 'grzeje' : 'chłodzi'}`
+    reasons.push({ code: heating ? 'window-heating' : 'window-ac', level: 'warning', label, short, text: label })
   }
   if (temp > 26) {
     const detail = `${temp.toFixed(1)}°C`
-    reasons.push({ code: 'temp-high', level: 'warning', label: 'Wysoka temperatura', detail, text: `Wysoka temperatura (${detail})` })
+    reasons.push({ code: 'temp-high', level: 'warning', label: 'Wysoka temperatura', short: 'Za ciepło', detail, text: `Wysoka temperatura (${detail})` })
   }
   if (temp < 17) {
     const detail = `${temp.toFixed(1)}°C`
-    reasons.push({ code: 'temp-low', level: 'warning', label: 'Niska temperatura', detail, text: `Niska temperatura (${detail})` })
+    reasons.push({ code: 'temp-low', level: 'warning', label: 'Niska temperatura', short: 'Za zimno', detail, text: `Niska temperatura (${detail})` })
   }
 
   return reasons
@@ -61,17 +63,65 @@ export function groupAlerts(alerts) {
   return [...groups.values()]
 }
 
-// Szybka naprawa konfliktu ogrzewania z klimatyzacją: wyłączamy to urządzenie, które w danej
-// chwili szkodzi (w chłodnym pokoju klimatyzację, w ciepłym ogrzewanie). Zwraca null, gdy
-// pokój nie ma konfliktu albo użytkownik nie może sterować tym urządzeniem.
-export function getConflictFix(room) {
-  const { heating, ac } = room.devices
-  if (!(heating && ac)) return null
+// Wyłączenie ogrzewania albo klimatyzacji jako naprawa. `undo` przywraca też moc grzejnika.
+function switchOff(room, device) {
+  const heating = device === 'heating'
+  return {
+    device,
+    label: heating ? 'Wyłącz ogrzewanie' : 'Wyłącz klimatyzację',
+    done: heating ? 'wyłączono ogrzewanie' : 'wyłączono klimatyzację',
+    changes: { devices: { [device]: false } },
+    undo: {
+      devices: { [device]: true },
+      ...(heating && room.levels ? { levels: { power: room.levels.power } } : {}),
+    },
+  }
+}
 
-  const device = Number(room.temperature) < Number(room.setpoint) ? 'ac' : 'heating'
-  if (!(room.canControl ?? []).includes(device)) return null
+// Naprawy, które usuwają przyczynę alertu, od najważniejszej:
+//  - ogrzewanie i klimatyzacja naraz: wyłączamy to, które w danej chwili szkodzi
+//    (w chłodnym pokoju klimatyzację, w ciepłym ogrzewanie),
+//  - otwarte okno przy ogrzewaniu/klimatyzacji: zamykamy okno albo wyłączamy urządzenie.
+// Za wysokiej lub za niskiej temperatury nie da się naprawić jednym kliknięciem.
+function getAllRemedies(room) {
+  const { heating, ac, window } = room.devices
+  const remedies = []
 
-  return device === 'ac'
-    ? { device, label: 'Wyłącz klimatyzację', done: 'wyłączono klimatyzację' }
-    : { device, label: 'Wyłącz ogrzewanie', done: 'wyłączono ogrzewanie' }
+  if (heating && ac) {
+    remedies.push(switchOff(room, Number(room.temperature) < Number(room.setpoint) ? 'ac' : 'heating'))
+  }
+  if (window && (heating || ac)) {
+    remedies.push({
+      device: 'window',
+      label: 'Zamknij okno',
+      done: 'zamknięto okno',
+      changes: { levels: { window: 0 } },
+      undo: { levels: { window: room.levels?.window ?? 100 } },
+    })
+    if (!(heating && ac)) remedies.push(switchOff(room, heating ? 'heating' : 'ac'))
+  }
+  return remedies
+}
+
+// `remedies`: naprawy dostępne dla tego użytkownika; `blocked`: naprawa istnieje, ale
+// użytkownik nie może sterować żadnym z potrzebnych urządzeń.
+export function getRemedies(room) {
+  const all = getAllRemedies(room)
+  const remedies = all.filter((remedy) => (room.canControl ?? []).includes(remedy.device))
+  return { remedies, blocked: all.length > 0 && remedies.length === 0 }
+}
+
+// Pokoje w kolejności na panelu: najpierw te z alertem (alarmy przed ostrzeżeniami), potem
+// pozostałe piętrami, w kolejności, w jakiej przyszły z API.
+export function groupRooms(rooms) {
+  const alerts = getActiveAlerts(rooms).map(({ room }) => room)
+  const groups = alerts.length > 0 ? [{ key: 'attention', title: 'Wymagają uwagi', rooms: alerts }] : []
+  const floors = new Map()
+  for (const room of rooms) {
+    if (alerts.includes(room)) continue
+    if (!floors.has(room.floor)) floors.set(room.floor, [])
+    floors.get(room.floor).push(room)
+  }
+  for (const [floor, list] of floors) groups.push({ key: floor, title: floor, rooms: list })
+  return groups
 }

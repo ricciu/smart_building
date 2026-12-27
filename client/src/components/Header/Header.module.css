@@ -93,7 +93,7 @@
 }
 
 .link:focus-visible {
-  outline: 2px solid var(--color-selected-border);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -113,7 +113,19 @@
   }
 }
 
-@media (max-width: 767px) {
+/* szeroki ekran: nagłówek zostaje na górze razem z dzwonkiem alertów */
+@media (min-width: 1100px) {
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 50; /* nad treścią strony, pod arkuszem (900) i oknami (1000) */
+    flex-wrap: nowrap;
+    height: var(--header-height);
+  }
+}
+
+/* telefon i tablet: menu pod przyciskiem, nagłówek zawsze w jednym wierszu */
+@media (max-width: 1023px) {
   .header {
     flex-wrap: nowrap;
   }
@@ -147,7 +159,7 @@
   }
 
   .burger:focus-visible {
-    outline: 2px solid var(--color-selected-border);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
@@ -215,6 +227,13 @@
     justify-content: space-between;
     font-size: var(--font-sm);
     color: var(--color-text-secondary);
+  }
+}
+
+/* tablet: rozwinięte menu wyrównane z nagłówkiem */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .menu {
+    padding-inline: calc(var(--space-8) - var(--space-3)) var(--space-8);
   }
 }
 

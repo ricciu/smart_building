@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { useTheme } from '../../Theme/useTheme'
 import styles from './ThemeToggle.module.css'
 
@@ -7,14 +7,12 @@ const RAYS = [0, 45, 90, 135, 180, 225, 270, 315]
 
 function ThemeToggle({ className = '' }) {
   const { theme, toggleTheme } = useTheme()
-  const [pulse, setPulse] = useState(0)
   const maskId = `theme-mask-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const isDark = theme === 'dark'
   const label = isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'
 
   function handleClick(e) {
     const box = e.currentTarget.getBoundingClientRect()
-    setPulse((n) => n + 1)
     // środek przycisku = punkt, z którego rozchodzi się nowy motyw
     toggleTheme({ x: box.left + box.width / 2, y: box.top + box.height / 2 })
   }
@@ -28,8 +26,6 @@ function ThemeToggle({ className = '' }) {
       aria-label={label}
       title={label}
     >
-      {pulse > 0 && <span key={pulse} className={styles.ring} aria-hidden="true" />}
-
       <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <defs>
           {/* "odgryzienie" tarczy robi z niej półksiężyc */}

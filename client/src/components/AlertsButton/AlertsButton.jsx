@@ -9,17 +9,19 @@ import styles from './AlertsButton.module.css'
 const activeWord = (count) => plural(count, 'aktywny', 'aktywne', 'aktywnych')
 
 // Dzwonek alertów w dwóch wariantach (CSS pokazuje na raz tylko jeden):
-//  - 'floating': pływający w prawym dolnym rogu (komputer i tablet), renderowany raz w App,
-//  - 'inline': w nagłówku strony (telefon), żeby nie zasłaniał treści ani nie kłócił się z toastami.
+//  - 'floating': pływający w prawym dolnym rogu (tablet), renderowany raz w App,
+//  - 'inline': w nagłówku strony (telefon oraz szeroki ekran, gdzie nagłówek jest przyklejony,
+//    a w prawym dolnym rogu leży "Zapisz" panelu bocznego).
 // Atrybut data-alerts-trigger pozwala panelowi oddać focus temu, który jest widoczny.
 function AlertsButton({ variant = 'floating' }) {
-  const { rooms, openAlerts, newAlertTick } = useRooms()
+  const { rooms, lastUpdated, openAlerts, newAlertTick } = useRooms()
   const alerts = useMemo(() => getActiveAlerts(rooms), [rooms])
   const count = alerts.length
   // alarmy są na początku listy, więc wystarczy sprawdzić pierwszy wpis
   const level = count === 0 ? 'none' : alerts[0].room.status === 'alarm' ? 'alarm' : 'warning'
 
   let label = count === 0 ? 'Alerty: brak aktywnych' : `Alerty: ${count} ${activeWord(count)}`
+  if (!lastUpdated) label = 'Alerty: brak danych'
   if (level === 'alarm') label += ', w tym alarm'
 
   return (

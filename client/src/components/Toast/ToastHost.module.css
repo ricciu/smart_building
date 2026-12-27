@@ -15,9 +15,9 @@
 
 .toast {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius);
   font-size: var(--font-sm);
@@ -49,6 +49,11 @@
   border-color: var(--color-success-text);
   color: var(--color-success-text);
 }
+.toast[data-type='warning'] {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-text);
+}
 .toast[data-type='error'] {
   background: var(--color-critical-bg);
   border-color: var(--color-critical-border);
@@ -63,8 +68,8 @@
 
 .close {
   flex: none;
-  min-width: 24px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: var(--radius);
@@ -75,9 +80,25 @@
   line-height: 1;
   cursor: pointer;
 }
+.action {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.action:hover,
 .close:hover {
   background: rgba(127, 127, 127, 0.2);
 }
+.action:focus-visible,
 .close:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;

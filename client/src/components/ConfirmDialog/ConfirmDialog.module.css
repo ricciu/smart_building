@@ -23,10 +23,6 @@
   border-radius: var(--radius);
 }
 
-.dialog[data-danger='true'] {
-  border-top: 6px solid var(--color-alarm);
-}
-
 .title {
   font-size: var(--font-xl);
   font-weight: var(--weight-semibold);

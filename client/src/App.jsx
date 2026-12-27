@@ -13,7 +13,7 @@ import Household from './pages/Household/Household'
 // Osobny komponent, bo potrzebuje useAuth() i useLocation(), a App stoi nad ich providerami.
 // Pływający dzwonek i panel alertów są tu raz, obok tras: dostępne z każdego ekranu zalogowanego
 // użytkownika, a niewidoczne na ekranie logowania (brak użytkownika albo trasa /login).
-// Na telefonie dzwonek jest w nagłówku strony (Header), a pływający jest wtedy ukryty w CSS.
+// Na telefonie i na szerokim ekranie dzwonek jest w nagłówku (Header), a pływający jest ukryty w CSS.
 function AppRoutes() {
   const { user } = useAuth()
   const { pathname } = useLocation()

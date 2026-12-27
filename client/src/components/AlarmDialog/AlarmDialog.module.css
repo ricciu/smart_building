@@ -19,8 +19,7 @@
   overflow-y: auto;
   padding: var(--space-6);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-top: 6px solid var(--color-alarm);
+  border: 1px solid var(--color-alarm);
   border-radius: var(--radius);
 }
 
@@ -36,14 +35,6 @@
   gap: var(--space-1);
 }
 
-.room {
-  font-weight: var(--weight-semibold);
-}
-
-.reason {
-  color: var(--color-text-secondary);
-}
-
 .pending {
   font-size: var(--font-sm);
   color: var(--color-text-secondary);
@@ -52,6 +43,7 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
 }

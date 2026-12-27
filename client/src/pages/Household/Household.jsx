@@ -82,13 +82,13 @@ function Household() {
         <main className={styles.main}>
           <div className={styles.head}>
             <div>
-              <h2 className={styles.title}>Domownicy i uprawnienia</h2>
+              <h2 className={styles.title}>Użytkownicy i uprawnienia</h2>
               <p className={styles.sub}>
                 Zarządzaj kontami, rolami i tym, czym każda osoba może sterować.
               </p>
             </div>
             <Button data-add-user="" onClick={() => setEditing({ user: null })}>
-              Dodaj domownika
+              Dodaj użytkownika
             </Button>
           </div>
 
@@ -131,10 +131,10 @@ function Household() {
           <aside className={styles.aside}>
             {form ?? (
               <div className={styles.placeholder}>
-                <p className={styles.placeholderTitle}>Wybierz domownika</p>
+                <p className={styles.placeholderTitle}>Wybierz użytkownika</p>
                 <p className={styles.sub}>
                   Kliknij „Edytuj” przy koncie, aby zmienić jego rolę i uprawnienia, albo dodaj nowego
-                  domownika.
+                  użytkownika.
                 </p>
               </div>
             )}
@@ -144,7 +144,7 @@ function Household() {
 
       {!wide && editing && (
         <BottomSheet
-          title={editing.user ? `Konto: ${editing.user.displayName}` : 'Nowy domownik'}
+          title={editing.user ? `Konto: ${editing.user.displayName}` : 'Nowy użytkownik'}
           onClose={() => setEditing(null)}
           // po zamknięciu focus wraca na przycisk, który otworzył arkusz
           returnFocus={() =>

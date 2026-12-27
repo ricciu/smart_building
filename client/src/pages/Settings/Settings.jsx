@@ -64,7 +64,7 @@ function Settings() {
         <div>
           <h2 className={styles.title}>Ustawienia budynku</h2>
           <p className={styles.sub}>
-            Nadaj budynkowi i pomieszczeniom własne nazwy, zobaczą je wszyscy domownicy.
+            Nadaj budynkowi i pomieszczeniom własne nazwy, zobaczą je wszyscy użytkownicy.
           </p>
         </div>
 
@@ -106,7 +106,7 @@ function Settings() {
           <h3 className={styles.cardTitle}>Przywracanie stanu początkowego</h3>
           <p className={styles.cardText}>
             Przywraca urządzenia i odczyty w budynku do stanu początkowego. Wszystkie ręczne zmiany
-            zostaną utracone. Nazwy pomieszczeń i konta domowników zostają bez zmian.
+            zostaną utracone. Nazwy pomieszczeń i konta użytkowników zostają bez zmian.
           </p>
           <div className={styles.actions}>
             <Button variant="neutral" onClick={() => setConfirmReset(true)}>

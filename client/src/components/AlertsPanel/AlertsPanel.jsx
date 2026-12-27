@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef } from 'react'
 import Button from '../Button/Button'
-import { useToast } from '../Toast/useToast'
+import RemedyButtons from '../RemedyButtons/RemedyButtons'
 import { useRooms } from '../../data/useRooms'
 import { useModal } from '../../hooks/useModal'
-import { getActiveAlerts, getConflictFix, groupAlerts } from '../../utils/alerts'
+import { getActiveAlerts, groupAlerts } from '../../utils/alerts'
 import { plural } from '../../utils/plural'
 import styles from './AlertsPanel.module.css'
 
@@ -20,11 +20,9 @@ const findVisibleTrigger = () =>
 // po zamknięciu focus wraca na dzwonek (a gdy ten jest akurat schowany pod innym oknem,
 // tam, gdzie focus był przed otwarciem panelu).
 function OpenPanel() {
-  const { rooms, loading, error, reload, showRoom, closeAlerts, saveRoom } = useRooms()
-  const toast = useToast()
+  const { rooms, loading, error, reload, showRoom, closeAlerts } = useRooms()
   const alerts = useMemo(() => getActiveAlerts(rooms), [rooms])
   const groups = useMemo(() => groupAlerts(alerts), [alerts])
-  const [fixingId, setFixingId] = useState(null) // pokój, w którym trwa szybka naprawa
   const panelRef = useRef(null)
   const closeRef = useRef(null)
   const overlayProps = useModal(panelRef, {
@@ -38,33 +36,8 @@ function OpenPanel() {
     showRoom(roomId)
   }
 
-  // Szybka naprawa zapisuje od razu (bez wchodzenia do pokoju i klikania "Zapisz").
-  async function handleFix(room, fix) {
-    setFixingId(room.id)
-    try {
-      await saveRoom(room.id, { devices: { [fix.device]: false } })
-      toast.success(`${room.name}: ${fix.done}`)
-    } catch (err) {
-      toast.error(err.message)
-    } finally {
-      setFixingId(null)
-    }
-  }
-
-  const fixButton = (room) => {
-    const fix = getConflictFix(room)
-    if (!fix) return null
-    return (
-      <Button
-        variant="neutral"
-        className={styles.fix}
-        disabled={fixingId === room.id}
-        onClick={() => handleFix(room, fix)}
-      >
-        {fixingId === room.id ? 'Zapisywanie…' : fix.label}
-      </Button>
-    )
-  }
+  // naprawiony alert znika z listy razem z przyciskiem, więc focus przenosimy na stały element
+  const focusClose = () => closeRef.current?.focus()
 
   return (
     <div className={styles.overlay} {...overlayProps}>
@@ -96,7 +69,7 @@ function OpenPanel() {
         </div>
 
         <div className={styles.body}>
-          {error && <p className={styles.error}>Nie udało się pobrać danych: {error}</p>}
+          {error && <p className={styles.error}>Nie udało się pobrać danych. {error}.</p>}
 
           {loading ? (
             <p className={styles.sub}>Ładowanie…</p>
@@ -128,7 +101,7 @@ function OpenPanel() {
                     >
                       Pokaż pomieszczenie
                     </button>
-                    {fixButton(group.items[0].room)}
+                    <RemedyButtons room={group.items[0].room} onFixed={focusClose} />
                   </li>
                 ) : (
                   // kilka pomieszczeń z tym samym problemem: jedna karta, pokoje jako lista
@@ -161,7 +134,7 @@ function OpenPanel() {
                               </span>
                               {detail && <span className={styles.detail}>{detail}</span>}
                             </button>
-                            {fixButton(room)}
+                            <RemedyButtons room={room} onFixed={focusClose} />
                           </li>
                         )
                       })}
