@@ -9,6 +9,7 @@ export function getInitial(room) {
     heatingOn: room.devices.heating,
     power: levels.power ?? 0,
     acOn: room.devices.ac,
+    acSetpoint: room.acSetpoint,
     windowOpen: levels.window ?? (room.devices.window ? 100 : 0),
   }
 }
@@ -16,7 +17,7 @@ export function getInitial(room) {
 // Które pola formularza należą do urządzenia (szybka naprawa kasuje ich niezapisane zmiany).
 export const DEVICE_FIELDS = {
   heating: ['heatingOn', 'power'],
-  ac: ['acOn'],
+  ac: ['acOn', 'acSetpoint'],
   window: ['windowOpen'],
 }
 

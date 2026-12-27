@@ -24,19 +24,20 @@ function formatDegrees(value) {
 // pierwsza pasująca wygrywa:
 //   1. ogrzewanie i klimatyzacja naraz        -> konflikt (alarm)
 //   2. ogrzewanie włączone, jest chłodniej    -> "Grzeje do X°"
-//   3. klimatyzacja włączona, jest cieplej    -> "Chłodzi do X°"
+//   3. klimatyzacja włączona, jest cieplej    -> "Chłodzi do X°" (X to jej własny cel, nie grzejnika)
 //   4. różnica od zadanej poniżej 0,5 stopnia -> "Cel osiągnięty (X°)"
 //   5. w pozostałych przypadkach (nic nie koryguje różnicy, także ogrzewanie przy
 //      przegrzaniu) -> "X,X° poniżej / powyżej celu"
 // `icon` to nazwa znaku w ClimateIcon: strzałki (up, down) oznaczają aktywną zmianę, trójkąty
 // (above, below) tylko położenie względem celu bez żadnej korekty. `tone` służy do kolorowania w CSS.
 // Zwraca null, gdy dane są niepoprawne (nie ma sensu pokazywać "NaN°").
-export function getClimateLine({ temperature, setpoint, devices }) {
+export function getClimateLine({ temperature, setpoint, acSetpoint, devices }) {
+  const { heating, ac } = devices
   const temp = Number(temperature)
-  const target = Number(setpoint)
+  // grzejnik i klimatyzacja mają w API osobne cele; bez włączonej klimatyzacji liczy się cel grzejnika
+  const target = Number(ac && !heating ? acSetpoint : setpoint)
   if (Number.isNaN(temp) || Number.isNaN(target)) return null
 
-  const { heating, ac } = devices
   const goal = formatDegrees(target)
 
   if (heating && ac) return { tone: 'conflict', icon: null, text: 'Konflikt urządzeń' }

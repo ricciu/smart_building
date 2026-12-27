@@ -117,6 +117,15 @@
   filter: var(--icon-filter);
 }
 
+/* wiersz należący do urządzenia nad nim, wyrównany do jego nazwy */
+.subRow {
+  margin-left: calc(20px + var(--space-2));
+}
+
+.subTitle {
+  margin-right: auto;
+}
+
 /* suwak zaczyna się pod nazwą urządzenia, a nie pod ikoną (20px + odstęp) */
 .group > input {
   margin-top: calc(-1 * var(--space-2));

@@ -17,16 +17,18 @@ function RoomCard({
   description,
   temperature,
   setpoint,
+  acSetpoint,
   humidity,
   status = 'ok',
   devices,
+  levels,
   canControl,
   selected,
   unsaved,
   onClick,
 }) {
-  const reasons = getAlertReasons({ temperature, devices })
-  const climate = reasons.length === 0 && getClimateLine({ temperature, setpoint, devices })
+  const reasons = getAlertReasons({ temperature, devices, levels })
+  const climate = reasons.length === 0 && getClimateLine({ temperature, setpoint, acSetpoint, devices })
   const activeDevices = DEVICE_ORDER.filter((type) => devices[type])
   const viewOnly = canControl?.length === 0
 

@@ -1,12 +1,19 @@
 import { formatTemp } from './climate'
 
+// Progi takie jak w API budynku (tablica `alerts` z ?action=building).
+const TEMP_HIGH = 27
+const TEMP_LOW = 17
+const WINDOW_OPEN = 20 // % otwarcia; mniejsze uchylenie nie jest alertem
+
+const isWindowOpen = (room) => room.levels.window > WINDOW_OPEN
+
 export function getStatus(room) {
-  const { heating, ac, window } = room.devices
+  const { heating, ac } = room.devices
   const temp = Number(room.temperature)
 
   if (heating && ac) return 'alarm'
-  if (window && (heating || ac)) return 'warning'
-  if (temp > 26 || temp < 17) return 'warning'
+  if (isWindowOpen(room) && (heating || ac)) return 'warning'
+  if (temp > TEMP_HIGH || temp < TEMP_LOW) return 'warning'
   return 'ok'
 }
 // Powody alertu, zgodne z regułami getStatus.
@@ -15,7 +22,7 @@ export function getStatus(room) {
 // `label` to ogólna nazwa problemu (bez liczb), `short` jej wersja na kafelek pokoju,
 // `detail` wartość specyficzna dla pokoju.
 export function getAlertReasons(room) {
-  const { heating, ac, window } = room.devices
+  const { heating, ac } = room.devices
   const temp = Number(room.temperature)
   const reasons = []
 
@@ -23,16 +30,16 @@ export function getAlertReasons(room) {
     const text = 'Ogrzewanie i klimatyzacja działają jednocześnie'
     reasons.push({ code: 'heating-ac', level: 'alarm', label: text, short: 'Grzeje i chłodzi naraz', text })
   }
-  if (window && (heating || ac)) {
+  if (isWindowOpen(room) && (heating || ac)) {
     const label = `Okno otwarte przy włączonym ${heating ? 'ogrzewaniu' : 'klimatyzacji'}`
     const short = `Okno otwarte, ${heating ? 'grzeje' : 'chłodzi'}`
     reasons.push({ code: heating ? 'window-heating' : 'window-ac', level: 'warning', label, short, text: label })
   }
-  if (temp > 26) {
+  if (temp > TEMP_HIGH) {
     const detail = formatTemp(temp)
     reasons.push({ code: 'temp-high', level: 'warning', label: 'Wysoka temperatura', short: 'Za ciepło', detail, text: `Wysoka temperatura (${detail})` })
   }
-  if (temp < 17) {
+  if (temp < TEMP_LOW) {
     const detail = formatTemp(temp)
     reasons.push({ code: 'temp-low', level: 'warning', label: 'Niska temperatura', short: 'Za zimno', detail, text: `Niska temperatura (${detail})` })
   }
@@ -75,7 +82,7 @@ function switchOff(room, device) {
     changes: { devices: { [device]: false } },
     undo: {
       devices: { [device]: true },
-      ...(heating && room.levels ? { levels: { power: room.levels.power } } : {}),
+      ...(heating ? { levels: { power: room.levels.power } } : {}),
     },
   }
 }
@@ -86,19 +93,19 @@ function switchOff(room, device) {
 //  - otwarte okno przy ogrzewaniu/klimatyzacji: zamykamy okno albo wyłączamy urządzenie.
 // Za wysokiej lub za niskiej temperatury nie da się naprawić jednym kliknięciem.
 function getAllRemedies(room) {
-  const { heating, ac, window } = room.devices
+  const { heating, ac } = room.devices
   const remedies = []
 
   if (heating && ac) {
     remedies.push(switchOff(room, Number(room.temperature) < Number(room.setpoint) ? 'ac' : 'heating'))
   }
-  if (window && (heating || ac)) {
+  if (isWindowOpen(room) && (heating || ac)) {
     remedies.push({
       device: 'window',
       label: 'Zamknij okno',
       done: 'zamknięto okno',
       changes: { levels: { window: 0 } },
-      undo: { levels: { window: room.levels?.window ?? 100 } },
+      undo: { levels: { window: room.levels.window } },
     })
     if (!(heating && ac)) remedies.push(switchOff(room, heating ? 'heating' : 'ac'))
   }

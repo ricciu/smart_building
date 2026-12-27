@@ -16,6 +16,10 @@ import styles from './RoomDetail.module.css'
 
 const LEVEL_LABEL = { warning: 'Uwaga', alarm: 'Alarm' }
 
+// zakres obu temperatur docelowych w API budynku
+const MIN_TEMP = 16
+const MAX_TEMP = 28
+
 // Po włączeniu urządzenia z poziomem 0% (np. światło o jasności 0) ustawiamy sensowną
 // wartość, żeby "włączone" faktycznie coś robiło.
 const DEFAULT_LEVEL = { brightness: 70, power: 60 }
@@ -32,6 +36,33 @@ const windowText = (value) => (value === 0 ? 'zamknięte' : `otwarte w ${value}%
 // stan z formularza, więc zmienia się od razu, jeszcze przed zapisem. Nazwa stoi obok, stąd pusty alt.
 function DeviceIcon({ type, on }) {
   return <img className={styles.icon} data-on={on} src={DEVICES[type].icon} alt="" width="20" height="20" />
+}
+
+// Temperatura docelowa z przyciskami − i +. `name` w bierniku trafia do nazw przycisków.
+function TempStepper({ name, value, disabled, onChange }) {
+  return (
+    <div className={styles.stepper}>
+      <button
+        type="button"
+        className={styles.stepBtn}
+        aria-label={`Zmniejsz ${name}`}
+        disabled={disabled || value <= MIN_TEMP}
+        onClick={() => onChange(value - 1)}
+      >
+        −
+      </button>
+      <output className={styles.stepValue}>{value}°C</output>
+      <button
+        type="button"
+        className={styles.stepBtn}
+        aria-label={`Zwiększ ${name}`}
+        disabled={disabled || value >= MAX_TEMP}
+        onClick={() => onChange(value + 1)}
+      >
+        +
+      </button>
+    </div>
+  )
 }
 
 // `embedded`: formularz leży w arkuszu (BottomSheet), który ma własną ramkę i nagłówek
@@ -82,6 +113,7 @@ function RoomDetail({ room, onSave, embedded = false }) {
     try {
       await onSave({
         setpoint: form.setpoint,
+        acSetpoint: form.acSetpoint,
         devices: { light: form.lightOn, heating: form.heatingOn, ac: form.acOn },
         levels: {
           brightness: form.brightness,
@@ -145,28 +177,13 @@ function RoomDetail({ room, onSave, embedded = false }) {
       <div className={styles.controls}>
         <div className={styles.row}>
           <img className={styles.iconNeutral} src={thermometer} alt="" width="20" height="20" />
-          <p className={styles.rowTitle}>Temperatura zadana</p>
-          <div className={styles.stepper}>
-            <button
-              type="button"
-              className={styles.stepBtn}
-              aria-label="Zmniejsz temperaturę"
-              disabled={!can('heating') || form.setpoint <= 16}
-              onClick={() => change({ setpoint: form.setpoint - 1 })}
-            >
-              −
-            </button>
-            <output className={styles.stepValue}>{form.setpoint}°C</output>
-            <button
-              type="button"
-              className={styles.stepBtn}
-              aria-label="Zwiększ temperaturę"
-              disabled={!can('heating') || form.setpoint >= 28}
-              onClick={() => change({ setpoint: form.setpoint + 1 })}
-            >
-              +
-            </button>
-          </div>
+          <p className={styles.rowTitle}>Grzanie do</p>
+          <TempStepper
+            name="temperaturę grzania"
+            value={form.setpoint}
+            disabled={!can('heating')}
+            onChange={(v) => change({ setpoint: v })}
+          />
         </div>
 
         <div className={styles.group}>
@@ -208,15 +225,28 @@ function RoomDetail({ room, onSave, embedded = false }) {
           )}
         </div>
 
-        <div className={styles.row}>
-          <DeviceIcon type="ac" on={form.acOn} />
-          <p className={styles.rowTitle}>Klimatyzacja</p>
-          <Toggle
-            label="Klimatyzacja"
-            checked={form.acOn}
-            disabled={!can('ac')}
-            onChange={(v) => change({ acOn: v })}
-          />
+        <div className={styles.group}>
+          <div className={styles.row}>
+            <DeviceIcon type="ac" on={form.acOn} />
+            <p className={styles.rowTitle}>Klimatyzacja</p>
+            <Toggle
+              label="Klimatyzacja"
+              checked={form.acOn}
+              disabled={!can('ac')}
+              onChange={(v) => change({ acOn: v })}
+            />
+          </div>
+          {form.acOn && (
+            <div className={`${styles.row} ${styles.subRow}`}>
+              <p className={styles.subTitle}>Chłodzenie do</p>
+              <TempStepper
+                name="temperaturę chłodzenia"
+                value={form.acSetpoint}
+                disabled={!can('ac')}
+                onChange={(v) => change({ acSetpoint: v })}
+              />
+            </div>
+          )}
         </div>
 
         <div className={styles.group}>

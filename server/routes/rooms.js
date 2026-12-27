@@ -18,7 +18,8 @@ function toRoom(api) {
     id,
     ...getRoomInfo(id), // name, description, floor
     temperature: Number(api.temperature).toFixed(1),
-    setpoint: String(api.temperature_setpoint),
+    setpoint: String(api.temperature_setpoint), // cel grzejnika
+    acSetpoint: Number(api.air_conditioning.setpoint), // osobny cel klimatyzacji
     humidity: String(api.humidity),
     devices: {
       light: api.light.on,
@@ -42,7 +43,7 @@ function toRoom(api) {
 }
 
 // Nasza zmiana -> ciało PATCH dla API
-function toPatchBody(changes, setpoint, levels = {}) {
+function toPatchBody(changes, setpoint, acSetpoint, levels = {}) {
   const body = {}
   if ('light' in changes) body.light = { on: changes.light }
   if ('blinds' in changes) body.blinds = { position: changes.blinds ? 100 : 0 }
@@ -55,6 +56,9 @@ function toPatchBody(changes, setpoint, levels = {}) {
   if ('blinds' in levels) body.blinds = { position: levels.blinds }
   if ('window' in levels) body.window = { position: levels.window }
   if (setpoint !== undefined) body.temperature_setpoint = setpoint
+  if (acSetpoint !== undefined) {
+    body.air_conditioning = { ...body.air_conditioning, setpoint: acSetpoint }
+  }
   return body
 }
 
@@ -105,7 +109,7 @@ router.patch('/:id', handle(async (req, res) => {
     return res.status(403).json({ message: 'Brak dostępu do pomieszczenia' })
   }
 
-  const { setpoint, devices, levels } = req.body
+  const { setpoint, acSetpoint, devices, levels } = req.body
   const changes = {}
   for (const key of ALL_DEVICES) {
     if (devices && typeof devices[key] === 'boolean' && devices[key] !== room.devices[key]) {
@@ -143,11 +147,23 @@ router.patch('/:id', handle(async (req, res) => {
     }
   }
 
+  let newAcSetpoint
+  if (acSetpoint !== undefined) {
+    const value = Number(acSetpoint)
+    if (!Number.isInteger(value) || value < 16 || value > 28) {
+      return res.status(400).json({ message: 'Temperatura klimatyzacji musi być z zakresu 16–28' })
+    }
+    if (value !== room.acSetpoint) {
+      if (!allowed.includes('ac')) forbidden.push('ac')
+      newAcSetpoint = value
+    }
+  }
+
   if (forbidden.length > 0) {
     return res.status(403).json({ message: `Brak uprawnień do: ${[...new Set(forbidden)].join(', ')}` })
   }
 
-  const body = toPatchBody(changes, newSetpoint, levelChanges)
+  const body = toPatchBody(changes, newSetpoint, newAcSetpoint, levelChanges)
   if (Object.keys(body).length === 0) {
     return res.json({ ...room, canControl: allowed })
   }
