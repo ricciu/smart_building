@@ -1,0 +1,23 @@
+/* W dolnym marginesie nagłówka, pod przyciskami: pojawia się i znika bez przesuwania czegokolwiek
+   i niczego nie zasłania. */
+.timer {
+  position: absolute;
+  right: var(--space-4);
+  bottom: 2px;
+  font-size: 12px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+/* ostatnie 5 minut */
+.timer[data-soon='true'] {
+  font-weight: var(--weight-semibold);
+  color: var(--color-warning-text);
+}
+
+@media (min-width: 768px) {
+  .timer {
+    right: var(--space-8);
+  }
+}

@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import Button from '../Button/Button'
 import AlertsButton from '../AlertsButton/AlertsButton'
 import ConnectionBanner from '../ConnectionBanner/ConnectionBanner'
+import IdleTimer from '../IdleTimer/IdleTimer'
 import ThemeToggle from '../ThemeToggle/ThemeToggle'
 import building from '../../assets/icons/building.svg'
 import { useAuth } from '../../auth/useAuth'
@@ -108,6 +109,8 @@ function Header() {
             <span />
           </button>
         </div>
+
+        <IdleTimer />
       </header>
       <ConnectionBanner />
     </>

@@ -1,7 +1,7 @@
 import { getStored, setStored } from './store.js'
 
 // Nazwa budynku widoczna w nagłówku aplikacji.
-let name = getStored('buildingName') ?? 'Student 123 Building'
+let name = getStored('buildingName') ?? 'Karol But'
 
 export const getBuildingName = () => name
 

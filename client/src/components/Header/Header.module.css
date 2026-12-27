@@ -1,5 +1,5 @@
 .header {
-  position: relative; /* kotwica rozwijanego menu na telefonie */
+  position: relative; /* kotwica rozwijanego menu na telefonie i licznika bezczynności */
   display: flex;
   flex-wrap: wrap;
   align-items: center;
