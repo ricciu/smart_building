@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useState } from 'react'
 import Button from '../Button/Button'
 import ConfirmDialog from '../ConfirmDialog/ConfirmDialog'
 import { useToast } from '../Toast/useToast'
@@ -46,7 +46,7 @@ function toAccess({ displayName, role }, perms, rooms) {
 
 // `embedded`: formularz leży w arkuszu (BottomSheet), który ma własną ramkę i tytuł,
 // więc pomijamy tu ramkę karty i powtórzony nagłówek.
-function UserForm({ user, rooms, isSelf, onSave, onCancel, onDirtyChange, embedded = false }) {
+function UserForm({ user, rooms, isSelf, onSave, onDelete, onCancel, onDirtyChange, embedded = false }) {
   const uid = useId()
   const isNew = !user
   const [form, setForm] = useState(() => ({
@@ -59,6 +59,26 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, onDirtyChange, embedd
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [confirmBlock, setConfirmBlock] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [fieldError, setFieldError] = useState(null) // { field, message } z odpowiedzi serwera
+
+  const fieldId = (field) => `${uid}-${field}`
+  // błąd przy polu zamiast w znikającym toaście; focus od razu na polu do poprawienia
+  useEffect(() => {
+    if (fieldError) document.getElementById(`${uid}-${fieldError.field}`)?.focus()
+  }, [fieldError, uid])
+
+  const errorProps = (field) =>
+    fieldError?.field === field
+      ? { 'aria-invalid': true, 'aria-describedby': `${fieldId(field)}-error` }
+      : {}
+  const renderError = (field) =>
+    fieldError?.field === field && (
+      <p id={`${fieldId(field)}-error`} className={styles.error} role="alert">
+        {fieldError.message}
+      </p>
+    )
 
   const saved = { displayName: user?.displayName ?? '', role: user?.role ?? 'user' }
   const dirty =
@@ -72,7 +92,10 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, onDirtyChange, embedd
     return () => onDirtyChange(false)
   }, [dirty, onDirtyChange])
 
-  const setField = (field, value) => setForm({ ...form, [field]: value })
+  function setField(field, value) {
+    setForm({ ...form, [field]: value })
+    if (fieldError?.field === field) setFieldError(null)
+  }
   const modeOf = (roomId) => perms[roomId]?.mode ?? 'none'
 
   function setMode(roomId, mode) {
@@ -105,12 +128,15 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, onDirtyChange, embedd
 
   async function run(payload, okText) {
     setBusy(true)
+    setFieldError(null)
     try {
       await onSave(payload)
       toast.success(okText)
       setForm((f) => ({ ...f, password: '' }))
+      setShowPassword(false)
     } catch (err) {
-      toast.error(err.message)
+      if (err.field) setFieldError({ field: err.field, message: err.message })
+      else toast.error(err.message)
     } finally {
       setBusy(false)
     }
@@ -123,6 +149,19 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, onDirtyChange, embedd
       `${user.blocked ? 'Odblokowano' : 'Zablokowano'} konto: ${user.displayName}`
     )
     setConfirmBlock(false)
+  }
+
+  async function handleDelete() {
+    setBusy(true)
+    try {
+      await onDelete() // po udanym usunięciu rodzic zamyka ten formularz
+      toast.success(`Usunięto konto: ${user.displayName}`)
+    } catch (err) {
+      toast.error(err.message)
+      setConfirmDelete(false)
+    } finally {
+      setBusy(false)
+    }
   }
 
   function handleSubmit(e) {
@@ -141,49 +180,85 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, onDirtyChange, embedd
     <form className={styles.form} data-embedded={embedded} onSubmit={handleSubmit}>
       {!embedded && <h2 className={styles.title}>{isNew ? 'Nowy użytkownik' : 'Edytuj konto'}</h2>}
 
-      <label className={styles.field}>
-        Nazwa wyświetlana
+      <div className={styles.field}>
+        <label htmlFor={fieldId('displayName')}>Nazwa wyświetlana</label>
         <input
+          id={fieldId('displayName')}
           value={form.displayName}
           maxLength={30}
           required
           onChange={(e) => setField('displayName', e.target.value)}
+          {...errorProps('displayName')}
         />
-      </label>
+        {renderError('displayName')}
+      </div>
 
-      {isNew && (
-        <label className={styles.field}>
-          Login (3–20 znaków: litery bez polskich, cyfry, _)
+      {isNew ? (
+        <div className={styles.field}>
+          <label htmlFor={fieldId('login')}>Login (3–20 znaków: litery bez polskich, cyfry, _)</label>
           <input
+            id={fieldId('login')}
             value={form.login}
             required
             pattern="[A-Za-z0-9_]{3,20}"
             title="Od 3 do 20 znaków: litery bez polskich, cyfry i _"
             autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
             onChange={(e) => setField('login', e.target.value)}
+            {...errorProps('login')}
           />
-        </label>
+          {renderError('login')}
+        </div>
+      ) : (
+        <p className={styles.login}>
+          Login: <strong>{user.login}</strong>
+        </p>
       )}
 
-      <label className={styles.field}>
-        {isNew ? 'Hasło (min. 6 znaków)' : 'Nowe hasło (min. 6 znaków; puste = bez zmian)'}
-        <input
-          type="password"
-          value={form.password}
-          required={isNew}
-          minLength={6}
-          autoComplete="new-password"
-          onChange={(e) => setField('password', e.target.value)}
-        />
-      </label>
+      <div className={styles.field}>
+        <label htmlFor={fieldId('password')}>
+          {isNew ? 'Hasło (min. 6 znaków)' : 'Nowe hasło (min. 6 znaków; puste = bez zmian)'}
+        </label>
+        <div className={styles.passwordWrap}>
+          <input
+            id={fieldId('password')}
+            type={showPassword ? 'text' : 'password'}
+            value={form.password}
+            required={isNew}
+            minLength={6}
+            autoComplete="new-password"
+            autoCapitalize="none"
+            spellCheck={false}
+            onChange={(e) => setField('password', e.target.value)}
+            {...errorProps('password')}
+          />
+          <button
+            type="button"
+            className={styles.reveal}
+            aria-pressed={showPassword}
+            aria-label={showPassword ? 'Ukryj hasło' : 'Pokaż hasło'}
+            onClick={() => setShowPassword((shown) => !shown)}
+          >
+            {showPassword ? 'Ukryj' : 'Pokaż'}
+          </button>
+        </div>
+        {renderError('password')}
+      </div>
 
-      <label className={styles.field}>
-        Rola
-        <select value={form.role} onChange={(e) => setField('role', e.target.value)}>
+      <div className={styles.field}>
+        <label htmlFor={fieldId('role')}>Rola</label>
+        <select
+          id={fieldId('role')}
+          value={form.role}
+          onChange={(e) => setField('role', e.target.value)}
+          {...errorProps('role')}
+        >
           <option value="user">Użytkownik</option>
           <option value="admin">Administrator</option>
         </select>
-      </label>
+        {renderError('role')}
+      </div>
 
       {form.role === 'admin' ? (
         <p className={styles.note}>
@@ -257,23 +332,31 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, onDirtyChange, embedd
         </fieldset>
       )}
 
-      {/* z dala od "Zapisz"; własnego konta nie można zablokować */}
+      {/* z dala od "Zapisz"; własnego konta nie można zablokować ani usunąć */}
       {!isNew && !isSelf && (
-        <div className={styles.block}>
-          <p className={styles.note}>
-            {user.blocked
-              ? 'To konto jest zablokowane i nie może się zalogować.'
-              : 'Zablokowana osoba od razu traci dostęp. Konto i uprawnienia zostają.'}
-          </p>
-          <Button
-            type="button"
-            variant="neutral"
-            disabled={busy}
-            onClick={() => (user.blocked ? handleBlock() : setConfirmBlock(true))}
-          >
-            {user.blocked ? 'Odblokuj konto' : 'Zablokuj konto…'}
-          </Button>
-        </div>
+        <>
+          <div className={styles.block}>
+            <p className={styles.note}>
+              {user.blocked
+                ? 'To konto jest zablokowane i nie może się zalogować.'
+                : 'Zablokowana osoba od razu traci dostęp. Konto i uprawnienia zostają.'}
+            </p>
+            <Button
+              type="button"
+              variant="neutral"
+              disabled={busy}
+              onClick={() => (user.blocked ? handleBlock() : setConfirmBlock(true))}
+            >
+              {user.blocked ? 'Odblokuj konto' : 'Zablokuj konto…'}
+            </Button>
+          </div>
+          <div className={styles.block}>
+            <p className={styles.note}>Usunięcie kasuje konto na stałe i zwalnia jego login.</p>
+            <Button type="button" variant="neutral" disabled={busy} onClick={() => setConfirmDelete(true)}>
+              Usuń konto…
+            </Button>
+          </div>
+        </>
       )}
 
       {confirmBlock && (
@@ -286,6 +369,22 @@ function UserForm({ user, rooms, isSelf, onSave, onCancel, onDirtyChange, embedd
           onCancel={() => setConfirmBlock(false)}
         >
           <p>Ta osoba od razu straci dostęp do aplikacji. Konto możesz później odblokować.</p>
+        </ConfirmDialog>
+      )}
+
+      {confirmDelete && (
+        <ConfirmDialog
+          title={`Usunąć konto: ${user.displayName}?`}
+          confirmLabel="Usuń na stałe"
+          danger
+          busy={busy}
+          onConfirm={handleDelete}
+          onCancel={() => setConfirmDelete(false)}
+        >
+          <p>
+            Konto (login: {user.login}) i jego uprawnienia znikną na stałe, a ta osoba od razu straci
+            dostęp. Tej operacji nie można cofnąć.
+          </p>
         </ConfirmDialog>
       )}
 

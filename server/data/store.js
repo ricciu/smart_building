@@ -109,6 +109,21 @@ export function refreshState({ fresh = false } = {}) {
 
 export const getStored = (key) => state[key]
 
+// Kasuje wszystkie zapisane ustawienia oprócz `keep`, więc wracają wartości domyślne.
+// W Redisie najpierw zapis `keep`, potem usunięcie reszty: po awarii w połowie można powtórzyć.
+export async function clearStored(keep) {
+  if (usesRedis) {
+    for (const [key, value] of Object.entries(keep)) await redisBackend.save(key, value)
+    pending = null
+    const rest = Object.keys(state).filter((key) => !(key in keep))
+    if (rest.length > 0) await redisBackend.command('HDEL', REDIS_KEY, ...rest)
+    pending = null
+  } else {
+    saveFile(keep)
+  }
+  state = keep
+}
+
 // Najpierw zapis, potem pamięć: gdy się nie uda, serwer dalej działa na starych danych,
 // zamiast udawać, że zmiana została zapisana.
 export async function setStored(key, value) {

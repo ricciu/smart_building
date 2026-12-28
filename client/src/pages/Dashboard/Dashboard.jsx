@@ -10,6 +10,7 @@ import { useRooms } from '../../data/useRooms'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { getEdits } from '../../utils/roomForm'
 import { groupRooms } from '../../utils/alerts'
+import { HINT_KEY } from '../../utils/rooms'
 import styles from './Dashboard.module.css'
 
 // Od tej szerokości RoomDetail jest panelem obok listy; poniżej otwiera się w arkuszu.
@@ -19,8 +20,7 @@ const WIDE_QUERY = '(min-width: 1100px)'
 // Tyle pustych kafelków widać, zanim przyjdą dane.
 const SKELETON_TILES = 8
 
-// Podpowiedź o nazwach pokoi znika na stałe po kliknięciu "Ukryj".
-const HINT_KEY = 'sb_rename_hint_dismissed'
+// Podpowiedź o nazwach pokoi widać, dopóki wszystkie nazwy są domyślne i nikt nie kliknął "Ukryj".
 const DEFAULT_ROOM_NAME = /^Pokój \d+$/
 
 function Dashboard() {

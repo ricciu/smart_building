@@ -5,12 +5,15 @@ import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog'
 import UnsavedGuard from '../../components/UnsavedGuard/UnsavedGuard'
 import { useToast } from '../../components/Toast/useToast'
 import { api } from '../../api/client'
+import { useAuth } from '../../auth/useAuth'
 import { useRooms } from '../../data/useRooms'
 import { plural } from '../../utils/plural'
+import { HINT_KEY } from '../../utils/rooms'
 import styles from './Settings.module.css'
 
 function Settings() {
   const { rooms, reload, buildingName, floorOptions, renameBuilding } = useRooms()
+  const { endSession } = useAuth()
   const toast = useToast()
   // tylko to, co użytkownik zmienił: { [roomId]: { name?, description?, floor? } }; pola, których
   // nie ruszył, pokazują wartość z kontekstu
@@ -22,6 +25,7 @@ function Settings() {
   const [buildingDraft, setBuildingDraft] = useState(null) // null = bez zmian
   const [saving, setSaving] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [confirmFactory, setConfirmFactory] = useState(false)
   const [resetting, setResetting] = useState(false)
 
   // po numerze, a nie piętrami jak na panelu: pola nie zmieniają miejsca po zapisie
@@ -94,6 +98,23 @@ function Settings() {
     } finally {
       setResetting(false)
       setConfirmReset(false)
+    }
+  }
+
+  // Konto, na którym pracujemy, też znika, więc po udanym resecie zostaje tylko ekran logowania.
+  async function handleFactoryReset() {
+    setResetting(true)
+    try {
+      await api.factoryReset()
+      localStorage.removeItem(HINT_KEY)
+      // bez tego niezapisane zmiany zatrzymałyby przejście do logowania
+      setEdits({})
+      setBuildingDraft(null)
+      endSession('Przywrócono ustawienia fabryczne. Zaloguj się kontem startowym.')
+    } catch (err) {
+      toast.error(err.message)
+      setResetting(false)
+      setConfirmFactory(false)
     }
   }
 
@@ -223,6 +244,20 @@ function Settings() {
             </Button>
           </div>
         </section>
+
+        <section className={`${styles.card} ${styles.danger}`}>
+          <h3 className={styles.cardTitle}>Reset całego panelu</h3>
+          <p className={styles.cardText}>
+            Przywraca panel do stanu z pierwszego uruchomienia: usuwa wszystkie konta, nazwę budynku
+            oraz nazwy, opisy i piętra pomieszczeń, a urządzenia ustawia od nowa. Zostają tylko konta
+            startowe ustawione na serwerze, z ich pierwotnymi hasłami.
+          </p>
+          <div className={styles.actions}>
+            <Button variant="neutral" onClick={() => setConfirmFactory(true)}>
+              Zresetuj cały panel…
+            </Button>
+          </div>
+        </section>
       </div>
 
       {confirmReset && (
@@ -237,6 +272,23 @@ function Settings() {
           <p>
             Urządzenia i odczyty we wszystkich pomieszczeniach wrócą do stanu początkowego. Tej
             operacji nie można cofnąć.
+          </p>
+        </ConfirmDialog>
+      )}
+
+      {confirmFactory && (
+        <ConfirmDialog
+          title="Zresetować cały panel?"
+          confirmLabel="Usuń wszystko"
+          danger
+          busy={resetting}
+          onConfirm={handleFactoryReset}
+          onCancel={() => setConfirmFactory(false)}
+        >
+          <p>
+            Znikną wszystkie dodane konta (także Twoje), zmienione hasła oraz nazwy, opisy i piętra, a
+            wszyscy zostaną wylogowani. Zalogujesz się potem tylko kontem startowym i jego pierwotnym
+            hasłem. Tej operacji nie można cofnąć.
           </p>
         </ConfirmDialog>
       )}

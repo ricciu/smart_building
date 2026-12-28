@@ -80,13 +80,18 @@ export function AuthProvider({ children }) {
     setSessionError('')
   }
 
-  useIdleLogout(user !== null, () => {
+  // wylogowanie, którego powód widać potem na ekranie logowania
+  function endSession(reason) {
     logout()
-    setLogoutReason(IDLE_MESSAGE)
-  })
+    setLogoutReason(reason)
+  }
+
+  useIdleLogout(user !== null, () => endSession(IDLE_MESSAGE))
 
   return (
-    <AuthContext.Provider value={{ user, loading, sessionError, retrySession, logoutReason, login, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, sessionError, retrySession, logoutReason, login, logout, endSession }}
+    >
       {children}
     </AuthContext.Provider>
   )

@@ -64,4 +64,10 @@ function getDefaultUsers() {
 
 export const getUsers = () => getStored('users') ?? getDefaultUsers()
 export const saveUsers = (next) => setStored('users', next)
-export const hasAccounts = () => Boolean(getStored('users')) || hasAdminPassword || demoAccounts
+// czy bez zapisanych kont ktokolwiek mógłby się zalogować
+export const hasDefaultAccounts = () => hasAdminPassword || demoAccounts
+export const hasAccounts = () => Boolean(getStored('users')) || hasDefaultAccounts()
+
+// Po przywróceniu ustawień fabrycznych wracają konta startowe ze starymi id, więc tokeny wydane
+// wcześniej (sekundy, jak `iat` w JWT) przestają się liczyć.
+export const getSessionsFrom = () => getStored('sessionsFrom') ?? 0

@@ -7,7 +7,9 @@ const router = Router()
 
 router.post('/login', (req, res) => {
   const { login, password } = req.body ?? {}
-  const user = getUsers().find((u) => u.login === login)
+  // jak przy tworzeniu konta: wielkość liter w loginie nie ma znaczenia
+  const wanted = String(login || '').toLowerCase()
+  const user = getUsers().find((u) => u.login.toLowerCase() === wanted)
 
   if (!user || !bcrypt.compareSync(String(password || ''), user.passwordHash)) {
     return res.status(401).json({ message: 'Nieprawidłowy login lub hasło' })

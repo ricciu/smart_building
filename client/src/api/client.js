@@ -32,8 +32,12 @@ async function request(path, options = {}) {
   if (!response.ok) {
     // zapytanie z poprzedniej sesji (inny token) nie może wylogować nowej; przy logowaniu tokenu nie ma
     if (response.status === 401 && token && token === getToken()) onUnauthorized()
-    // `status` pozwala odróżnić odrzucony token (401) od awarii; przy błędzie sieci go nie ma
-    throw Object.assign(new Error(data.message || 'Coś poszło nie tak'), { status: response.status })
+    // `status` pozwala odróżnić odrzucony token (401) od awarii; przy błędzie sieci go nie ma.
+    // `field`: pole formularza, którego dotyczy błąd (jeśli serwer je wskazał)
+    throw Object.assign(new Error(data.message || 'Coś poszło nie tak'), {
+      status: response.status,
+      field: data.field,
+    })
   }
   return data
 }
@@ -57,8 +61,10 @@ export const api = {
   getBuilding: () => request('/building'),
   renameBuilding: (name) =>
     request('/building/name', { method: 'PATCH', body: JSON.stringify({ name }) }),
+  factoryReset: () => request('/building/factory-reset', { method: 'POST' }),
   getUsers: () => request('/users'),
   createUser: (data) => request('/users', { method: 'POST', body: JSON.stringify(data) }),
   updateUser: (id, data) =>
     request(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteUser: (id) => request(`/users/${id}`, { method: 'DELETE' }),
 }

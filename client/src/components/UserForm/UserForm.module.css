@@ -45,6 +45,53 @@
   outline-offset: 1px;
 }
 
+.field [aria-invalid='true'] {
+  border-color: var(--color-critical-border);
+}
+
+.error {
+  font-size: var(--font-sm);
+  font-weight: var(--weight-regular);
+  color: var(--color-critical-border);
+}
+
+.login {
+  overflow-wrap: anywhere;
+}
+
+/* podgląd hasła: jak na ekranie logowania (Login.module.css) */
+.passwordWrap {
+  position: relative;
+  display: flex;
+}
+
+.passwordWrap input {
+  flex: 1;
+  padding-right: 76px; /* miejsce na przycisk "Pokaż" */
+}
+
+.reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 var(--space-3);
+  background: none;
+  border: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font: inherit;
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reveal:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
 .note {
   font-size: var(--font-sm);
   color: var(--color-text-secondary);

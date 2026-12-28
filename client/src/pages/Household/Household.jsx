@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Header from '../../components/Header/Header'
 import Button from '../../components/Button/Button'
 import BottomSheet from '../../components/BottomSheet/BottomSheet'
@@ -42,6 +42,8 @@ function Household() {
   const [error, setError] = useState('')
   const [formDirty, setFormDirty] = useState(false)
   const [pending, setPending] = useState(null) // { next } = przejście czekające na "Odrzucić zmiany?"
+  const [deletions, setDeletions] = useState(0)
+  const addButtonRef = useRef(null)
 
   useEffect(() => {
     api
@@ -52,6 +54,12 @@ function Household() {
         toast.error(`Nie udało się pobrać danych: ${err.message}`)
       })
   }, [toast])
+
+  // Przycisk "Edytuj" usuniętego konta już nie istnieje, więc focus przechodzi na "Dodaj użytkownika".
+  // Efekt działa dopiero po sprzątaniu zamkniętych okien, które też próbują oddać focus.
+  useEffect(() => {
+    if (deletions > 0) addButtonRef.current?.focus()
+  }, [deletions])
 
   const roomNames = Object.fromEntries(rooms.map((room) => [room.id, room.name]))
 
@@ -75,6 +83,18 @@ function Household() {
     setEditing(wide || 'blocked' in payload ? { user: saved } : null)
   }
 
+  async function handleDelete() {
+    const { id } = editing.user
+    try {
+      await api.deleteUser(id)
+    } catch (err) {
+      if (err.status !== 404) throw err // 404: ktoś usunął je wcześniej, skutek jest ten sam
+    }
+    setUsers((prev) => prev.filter((u) => u.id !== id))
+    setEditing(null)
+    setDeletions((n) => n + 1)
+  }
+
   const form = editing && (
     <UserForm
       key={editing.user?.id ?? 'new'}
@@ -83,6 +103,7 @@ function Household() {
       isSelf={editing.user?.id === me.id}
       embedded={!wide}
       onSave={handleSave}
+      onDelete={handleDelete}
       onCancel={() => openForm(null)}
       onDirtyChange={setFormDirty}
     />
@@ -110,7 +131,7 @@ function Household() {
                 Zarządzaj kontami, rolami i tym, czym każda osoba może sterować.
               </p>
             </div>
-            <Button data-add-user="" onClick={() => openForm({ user: null })}>
+            <Button ref={addButtonRef} data-add-user="" onClick={() => openForm({ user: null })}>
               Dodaj użytkownika
             </Button>
           </div>
@@ -133,6 +154,9 @@ function Household() {
                     )}
                     {user.blocked && <span className={styles.blocked}>Zablokowane</span>}
                   </div>
+                  <p className={styles.access}>
+                    Login: <span className={styles.login}>{user.login}</span>
+                  </p>
                   <p className={styles.access}>{describeAccess(user, roomNames)}</p>
                   <div>
                     <Button
