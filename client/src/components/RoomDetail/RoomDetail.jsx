@@ -4,10 +4,11 @@ import Toggle from '../Toggle/Toggle'
 import Slider from '../Slider/Slider'
 import { DEVICES } from '../DeviceIndicator/devices'
 import ConfirmDialog from '../ConfirmDialog/ConfirmDialog'
+import Disclosure from '../Disclosure/Disclosure'
 import RemedyButtons from '../RemedyButtons/RemedyButtons'
 import { useToast } from '../Toast/useToast'
 import { useRooms } from '../../data/useRooms'
-import { getAlertReasons } from '../../utils/alerts'
+import { getAlertReasons, TEMP_HIGH, TEMP_LOW, WINDOW_OPEN } from '../../utils/alerts'
 import { formatTemp } from '../../utils/climate'
 import { describeRoom } from '../../utils/rooms'
 import { getEdits, getInitial } from '../../utils/roomForm'
@@ -143,7 +144,8 @@ function RoomDetail({ room, onSave, embedded = false }) {
       focusForm()
       toast.success(`Zapisano zmiany w: ${room.name}`, { key: TOAST_KEY })
     } catch (err) {
-      toast.error(err.message, { key: TOAST_KEY })
+      // wpisane wartości zostają w formularzu, więc można od razu spróbować jeszcze raz
+      toast.error(`Nie udało się zapisać: ${err.message}`, { key: TOAST_KEY })
     } finally {
       setSaving(false)
       setConfirming(false)
@@ -289,6 +291,22 @@ function RoomDetail({ room, onSave, embedded = false }) {
           />
         </div>
 
+        <Disclosure summary="Jak działają te ustawienia?">
+          <ul>
+            <li>
+              <strong>Grzanie do:</strong> temperatura, do której grzeje włączone ogrzewanie. Procent
+              mocy decyduje tylko o tym, jak szybko pokój się nagrzeje.
+            </li>
+            <li>
+              <strong>Chłodzenie do:</strong> osobna temperatura klimatyzacji. Nie włączaj jej razem
+              z ogrzewaniem, bo urządzenia działają przeciwko sobie i pojawi się alarm.
+            </li>
+            <li>
+              <strong>Uwaga</strong> pojawia się powyżej {TEMP_HIGH}°C, poniżej {TEMP_LOW}°C oraz przy
+              oknie otwartym ponad {WINDOW_OPEN}%, gdy działa ogrzewanie lub klimatyzacja.
+            </li>
+          </ul>
+        </Disclosure>
       </div>
 
       {/* Stopka pojawia się dopiero przy zmianach i zostaje na dole widocznego obszaru (sticky).
